@@ -180,7 +180,7 @@
       if (!existing) { setStatus('Nessun backup trovato su Drive.'); return; }
       return readBackup(token, existing.id).then(function (remote) {
         var warn = window.BudgetApp.hasData()
-          ? '\n\nI dati attuali di questo dispositivo verranno SOSTITUITI. Ti consiglio prima un backup JSON da Archivio.'
+          ? '\n\nI dati attuali di questo dispositivo verranno SOSTITUITI. Ti consiglio prima un backup JSON dalle Impostazioni.'
           : '';
         if (!confirm(remote.importSummary + '\n\nBackup salvato il ' + fmt(remote.updatedAt || existing.modifiedTime) +
             '.\n\nRipristinare i dati?' + warn)) {
@@ -212,7 +212,7 @@
 
   function mount() {
     if (byId('driveCard')) return;
-    var tab = byId('tab-archive');
+    var tab = byId('tab-settings');
     if (!tab) return;
     var card = buildCard();
     var heading = Array.prototype.filter.call(tab.querySelectorAll('h3'), function (h) {

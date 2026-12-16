@@ -15,7 +15,7 @@ function createElement() {
   var classes = new Set();
   var listeners = {};
   return {
-    value: '', textContent: '', innerHTML: '', className: '', style: {}, disabled: false,
+    checked: false, offsetParent: null, value: '', textContent: '', innerHTML: '', className: '', style: {}, disabled: false,
     offsetWidth: 0, validity: { valid: true },
     classList: {
       add: function () { Array.from(arguments).forEach(function (c) { classes.add(c); }); },
@@ -84,6 +84,7 @@ function boot(options) {
     raw: function () { return storage.get(KEY); },
     data: function () { return JSON.parse(JSON.stringify(context.BudgetApp.getData())); },
     setNow: function (value) { now = new Date(value).getTime(); },
+    submit: function (id) { elements[id].dispatch('submit', { preventDefault: function () {} }); },
     resume: function () { document.listeners.visibilitychange.forEach(function (fn) { fn(); }); },
     click: function (attribute, value) {
       var button = {
@@ -171,27 +172,16 @@ test('adding a day to a fixed expense never charges previous months', function (
   [[true, 4500, 1], [false, 5000, 0]].forEach(function (expected) {
     var page = boot({
       data: budget({ fixedExpenses: [{ id: 7, name: 'Affitto', amount: 500, day: null, since: '2026-07', posted: [] }] }),
-      prompts: ['5'], confirm: expected[0]
+      confirm: expected[0]
     });
     page.click('data-edit-fixed', 7);
+    page.el('plannedDay').value = '5';
+    page.submit('plannedForm');
     assert.equal(page.data().bankBalance, expected[1]);
     assert.equal(page.data().bankHistory.length - 1, expected[2]);
     page.setNow('2027-01-06T10:00:00');
     page.resume();
     assert.equal(page.data().bankBalance, expected[1] - 500);
-  });
-});
-
-test('entering the salary after its day credits at most the current month', function () {
-  [[true, 6500], [false, 5000]].forEach(function (expected) {
-    var page = boot({ data: budget({ monthlyIncome: 0, salaryDay: 10, salarySince: '2026-07', salaryPosted: [] }), confirm: expected[0] });
-    page.el('monthlyIncomeInput').value = '1500';
-    page.el('monthlyIncomeInput').dispatch('change');
-    assert.equal(page.confirms.length, 1);
-    assert.equal(page.data().bankBalance, expected[1]);
-    page.setNow('2027-01-11T10:00:00');
-    page.resume();
-    assert.equal(page.data().bankBalance, expected[1] + 1500);
   });
 });
 
@@ -275,4 +265,113 @@ test('a Drive backup updates the last backup date', async function () {
   assert.equal(page.data().lastBackup, uploaded.updatedAt);
   assert.equal(uploaded.data.lastBackup, uploaded.updatedAt);
   assert.match(page.el('lastBackupText').textContent, /^Ultimo backup/);
+});
+
+function enterSalary(page, amount, addToBalance) {
+  page.click('data-enter-salary');
+  page.el('salaryAmount').value = String(amount);
+  page.el('salaryAddToBalance').checked = addToBalance !== false;
+  page.submit('salaryForm');
+}
+
+test('salary is entered by hand and never credited automatically, even from old data', function () {
+  var page = boot({ data: budget({ monthlyIncome: 1500, salaryDay: 10, salarySince: '2026-07', salaryPosted: [] }) });
+  page.setNow('2027-03-20T10:00:00');
+  page.resume();
+  assert.equal(page.data().bankBalance, 5000);
+  assert.equal(page.data().salaryDay, null);
+});
+
+test('the last salary is the estimate until the real one is entered', function () {
+  var page = boot({ data: budget({ monthlyIncome: 1500 }) });
+  assert.equal(page.el('summaryIncomeLabel').textContent, 'Stipendio (stima)');
+  assert.equal(page.el('summarySavings').textContent, '1500,00 €');
+  assert.equal(page.el('todayProjected').textContent, '6500,00 €');
+
+  enterSalary(page, 1720.5);
+  assert.equal(page.data().bankBalance, 6720.5);
+  assert.equal(page.data().monthlyIncome, 1720.5);
+  assert.equal(page.el('summaryIncomeLabel').textContent, 'Stipendio');
+  assert.equal(page.el('summarySavings').textContent, '1720,50 €');
+  assert.equal(page.el('todayProjected').textContent, '6720,50 €');
+});
+
+test('a second salary in the month adds up without changing future estimates', function () {
+  var page = boot({ data: budget() });
+  enterSalary(page, 1800);
+  enterSalary(page, 1400);
+  assert.equal(page.data().bankBalance, 8200);
+  assert.equal(page.data().monthlyIncome, 1800);
+  assert.equal(page.el('summaryIncome').textContent, '3200,00 €');
+
+  var bonus = page.data().bankHistory.filter(function (e) { return e.delta === 1400; })[0];
+  page.click('data-del-bank', bonus.id);
+  assert.equal(page.data().bankBalance, 6800);
+  assert.equal(page.el('summaryIncome').textContent, '1800,00 €');
+});
+
+test('a salary already in the balance is not added again, and a deleted one is expected again', function () {
+  var page = boot({ data: budget() });
+  enterSalary(page, 1800, false);
+  assert.equal(page.data().bankBalance, 5000);
+  assert.equal(page.el('todayProjected').textContent, '5000,00 €');
+
+  var other = boot({ data: budget() });
+  enterSalary(other, 1800);
+  other.click('data-del-bank', other.data().bankHistory[1].id);
+  assert.equal(other.data().bankBalance, 5000);
+  assert.equal(other.el('todayProjected').textContent, '6800,00 €');
+});
+
+test('account forecast uses last salary, planned expenses, and Pocket weeks', function () {
+  var page = boot({ data: budget({
+    monthlyIncome: 1800, weeklyTarget: 100,
+    currentWeek: { startDate: '14 Dic 2026', endDate: '20 Dic 2026', initialBudget: 100, expenses: [] },
+    fixedExpenses: [{ id: 1, name: 'Affitto', amount: 600, day: 28, posted: [] }],
+    extraExpenses: [{ id: 2, name: 'Dentista', amount: 90, date: '2027-01-20', posted: false }],
+    scheduledMovements: [{ id: 'm', name: 'Bonus', amount: 50, date: '2027-02-10' }]
+  }) });
+  // dicembre: 5000 + 1800 - 600 - 200; gennaio: 5 domeniche; febbraio: 4 domeniche
+  var text = page.el('accountForecast').innerHTML;
+  ['6000,00 €', '+1000,00 € da oggi', '6610,00 €', '+610,00 € nel mese', '7460,00 €', '+850,00 € nel mese'].forEach(function (value) {
+    assert.ok(text.includes(value), value + ' in ' + text);
+  });
+});
+
+test('forecast for a week that ends next month counts only what is left of it', function () {
+  var page = boot({ now: '2026-12-29T10:00:00', data: budget({
+    weeklyTarget: 100,
+    currentWeek: { startDate: '28 Dic 2026', endDate: '03 Gen 2027', initialBudget: 100, expenses: [{ id: 1, title: 'Pane', amount: 30, category: 'Spesa', date: '28/12/2026' }] }
+  }) });
+  assert.match(page.el('accountForecast').innerHTML, /-470,00 € nel mese/);
+});
+
+test('planned expenses can be added and edited without rewriting past charges', function () {
+  var page = boot({ data: budget() });
+  page.click('data-add-planned', 'fixed');
+  page.el('plannedName').value = 'Affitto';
+  page.el('plannedAmount').value = '0';
+  page.submit('plannedForm');
+  assert.match(page.el('plannedError').textContent, /maggiore di zero/);
+  page.el('plannedAmount').value = '500';
+  page.el('plannedDay').value = '5';
+  page.submit('plannedForm');
+  assert.equal(page.data().bankBalance, 4500);
+
+  page.click('data-edit-fixed', page.data().fixedExpenses[0].id);
+  page.el('plannedAmount').value = '550';
+  page.submit('plannedForm');
+  assert.equal(page.data().bankBalance, 4500);
+  assert.equal(page.el('summaryFixed').textContent, '-500,00 €');
+  page.setNow('2027-01-06T10:00:00');
+  page.resume();
+  assert.equal(page.data().bankBalance, 3950);
+
+  page.click('data-add-planned', 'extra');
+  page.el('plannedName').value = 'Regalo';
+  page.el('plannedAmount').value = '40';
+  page.el('plannedDate').value = '2027-01-20';
+  page.submit('plannedForm');
+  assert.equal(page.data().extraExpenses[0].date, '2027-01-20');
+  assert.equal(page.data().bankBalance, 3950);
 });

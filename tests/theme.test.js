@@ -188,9 +188,7 @@ test('all three themes define accessible surface, semantic, focus, and chart tok
       assert.ok(blockMatch[1].includes(token), token + ' is missing from ' + theme);
     });
   });
-  assert.match(appSource, /stroke="var\(--chart-track\)"/);
   assert.match(appSource, /stroke="var\(--chart-grid\)"/);
-  assert.match(appSource, /color: 'var\(--chart-fixed\)'/);
 });
 
 test('quick expense categories use theme colors from first render and preserve selection', function () {

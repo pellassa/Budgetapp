@@ -372,10 +372,7 @@ main .glass p {
 }
 
 .glass-card,
-.goal-next-card,
-.goal-card,
-.goal-stat,
-.achievement-card {
+.goal-card {
   box-shadow: none;
 }
 
@@ -463,19 +460,12 @@ label:has(input[type="file"]):focus-within {
   transition: width .28s ease, background-color .18s ease;
 }
 
-#tab-pocket > :first-child {
-  border-color: rgba(45, 212, 191, .2);
-  background: linear-gradient(145deg, rgba(25, 48, 61, .98), rgba(21, 35, 52, .98));
-  box-shadow: 0 18px 40px rgba(2, 6, 23, .2);
-}
-
 #pocketRemaining {
   font-variant-numeric: tabular-nums;
   letter-spacing: -.045em;
 }
 
-#weeklyBudgetBadge,
-#summarySavingsRate {
+#weeklyBudgetBadge {
   white-space: nowrap;
 }
 
@@ -535,14 +525,12 @@ label:has(input[type="file"]):focus-within {
   width: 100%;
 }
 
-#bankBalanceInput,
-#monthlyIncomeInput {
+#bankBalanceInput {
   font-variant-numeric: tabular-nums;
   letter-spacing: -.035em;
 }
 
 #spendingTrendTotal,
-#summarySavings,
 #accumulatedSavings,
 #goalsTotalSaved,
 #goalsUnallocated {
@@ -563,14 +551,6 @@ label:has(input[type="file"]):focus-within {
   border-radius: inherit;
   background: var(--goal-accent, var(--teal));
   transition: width .24s ease;
-}
-
-.goal-progress-label {
-  margin-top: .45rem;
-  color: var(--text-secondary);
-  font-size: .72rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.45;
 }
 
 .goal-card--compact {
@@ -626,8 +606,7 @@ label:has(input[type="file"]):focus-within {
   margin-top: 0;
 }
 
-.goal-status,
-.achievement-family {
+.goal-status {
   border-radius: 999px;
 }
 
@@ -637,39 +616,10 @@ label:has(input[type="file"]):focus-within {
   color: var(--text-secondary);
 }
 
-.goal-stat {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: .45rem;
-  line-height: 1.4;
-  border-color: rgba(148, 163, 184, .12);
-  background: rgba(12, 22, 37, .62);
-}
-
-.goal-stat span,
 .goal-meta {
   color: var(--text-muted);
 }
 
-.goal-stat span {
-  display: block;
-  min-width: 0;
-  line-height: 1.35;
-}
-
-.goal-stat strong {
-  display: block;
-  min-width: 0;
-  font-size: clamp(.84rem, 3.5vw, 1rem);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.035em;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.goal-next-card,
 .goal-card {
   border-color: rgba(148, 163, 184, .15);
   border-radius: var(--radius-md);
@@ -714,96 +664,8 @@ label:has(input[type="file"]):focus-within {
   line-height: 1.55;
 }
 
-.goals-grid,
-.achievement-grid {
+.goals-grid {
   min-width: 0;
-}
-
-.achievement-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
-  align-items: stretch;
-  gap: .7rem;
-}
-
-.achievement-card {
-  display: grid;
-  min-width: 0;
-  min-height: 7.5rem;
-  grid-template-columns: 2.15rem minmax(0, 1fr);
-  align-items: start;
-  gap: .7rem;
-  padding: .8rem;
-  border-color: rgba(148, 163, 184, .13);
-  border-radius: var(--radius-md);
-  background: rgba(12, 22, 37, .54);
-  line-height: 1.45;
-}
-
-.achievement-card.is-unlocked {
-  border-color: rgba(45, 212, 191, .2);
-  background: rgba(19, 42, 47, .5);
-}
-
-.achievement-card.is-locked {
-  border-color: rgba(148, 163, 184, .15);
-  color: #c0cbd9;
-}
-
-.achievement-card.is-locked .achievement-icon {
-  border: 1px solid rgba(148, 163, 184, .12);
-  background: rgba(51, 65, 85, .28);
-  color: #8795a9;
-}
-
-.achievement-card.is-locked h4 {
-  color: #dbe4ef;
-}
-
-.achievement-card.is-locked p:not(.achievement-family) {
-  color: #a3b0c2;
-}
-
-.achievement-icon {
-  width: 2.15rem;
-  height: 2.15rem;
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid rgba(148, 163, 184, .12);
-  border-radius: .72rem;
-  background: rgba(51, 65, 85, .34);
-  color: var(--text-muted);
-}
-
-.achievement-card.is-unlocked .achievement-icon {
-  border-color: rgba(52, 211, 153, .16);
-  background: rgba(52, 211, 153, .1);
-  color: #86efac;
-}
-
-.achievement-family {
-  display: inline-flex;
-  max-width: 100%;
-  padding: .16rem .42rem;
-  background: rgba(148, 163, 184, .075);
-  color: #a9b7c9;
-  font-size: .61rem;
-}
-
-.achievement-card.is-unlocked .achievement-family {
-  background: rgba(45, 212, 191, .08);
-  color: #99f6e4;
-}
-
-.achievement-card > div {
-  min-width: 0;
-}
-
-.achievement-card h4,
-.achievement-card p {
-  overflow-wrap: anywhere;
-  line-height: 1.45;
 }
 
 .goal-theme-choice {
@@ -829,7 +691,6 @@ label:has(input[type="file"]):focus-within {
 }
 
 #resetModal,
-#bankChartResetModal,
 #categoryLimitsModal,
 #goalModal,
 #goalOperationModal {
@@ -839,7 +700,6 @@ label:has(input[type="file"]):focus-within {
 }
 
 #resetModal > .glass,
-#bankChartResetModal > .glass,
 #categoryLimitsModal > .glass,
 #goalModal > .glass,
 #goalOperationModal > .glass {
@@ -847,73 +707,6 @@ label:has(input[type="file"]):focus-within {
   max-height: min(90dvh, 48rem);
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-.bank-chart-reset-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .55rem .8rem;
-  margin-top: .75rem;
-}
-
-.bank-chart-reset-actions p {
-  flex: 1 1 15rem;
-  min-width: 0;
-  color: var(--text-muted);
-  font-size: .7rem;
-  line-height: 1.45;
-}
-
-.bank-chart-reset-btn,
-.bank-chart-reset-cancel,
-.bank-chart-reset-confirm {
-  min-height: 2.75rem;
-  border: 1px solid rgba(148, 163, 184, .24);
-  border-radius: var(--radius-sm);
-  padding: .5rem .8rem;
-  font-size: .75rem;
-  font-weight: 600;
-  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
-}
-
-.bank-chart-reset-btn,
-.bank-chart-reset-cancel {
-  background: rgba(51, 65, 85, .42);
-  color: var(--text-secondary);
-}
-
-.bank-chart-reset-btn:hover,
-.bank-chart-reset-cancel:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-raised);
-  color: var(--text-primary);
-}
-
-.bank-chart-reset-btn:disabled {
-  cursor: not-allowed;
-  opacity: .56;
-}
-
-.bank-chart-reset-dialog {
-  max-height: min(90vh, 48rem);
-  max-height: min(90dvh, 48rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: #172235;
-  box-shadow: var(--shadow-popover);
-}
-
-.bank-chart-reset-confirm {
-  flex: 1;
-  border-color: rgba(251, 113, 133, .32);
-  background: rgba(244, 63, 94, .12);
-  color: #fecdd3;
-}
-
-.bank-chart-reset-confirm:hover {
-  border-color: rgba(251, 113, 133, .55);
-  background: rgba(244, 63, 94, .2);
 }
 
 .goal-field-error {
@@ -953,13 +746,6 @@ table th {
 table td,
 table th {
   border-color: rgba(148, 163, 184, .12);
-}
-
-.overflow-x-auto {
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
 }
 
 svg {
@@ -1026,16 +812,8 @@ nav .nav-btn span {
     border-radius: 1rem;
   }
 
-  #tab-pocket > :first-child {
-    padding: 1.15rem !important;
-  }
-
   #pocketRemaining {
     font-size: clamp(2rem, 9vw, 2.65rem) !important;
-  }
-
-  #tab-pocket form .grid-cols-2 {
-    grid-template-columns: minmax(0, 1fr) minmax(6rem, .7fr);
   }
 
   #categorySelector {
@@ -1064,29 +842,6 @@ nav .nav-btn span {
     min-width: 0;
   }
 
-  #tab-trends .grid-cols-\[5\.5rem_minmax\(0\,1fr\)_5\.5rem\] {
-    grid-template-columns: minmax(3.75rem, 4.8rem) minmax(2rem, 1fr) minmax(4.3rem, 5rem);
-    gap: .45rem;
-  }
-
-  #tab-goals .goals-summary {
-    padding: 1.1rem;
-  }
-
-  #tab-goals {
-    min-height: 0;
-  }
-
-  #goalsList {
-    max-height: min(52vh, 30rem);
-    max-height: min(52svh, 30rem);
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
-    padding: 0 .25rem 4.5rem 0;
-    scrollbar-width: thin;
-  }
-
   #goalsList > .goal-card--compact {
     padding: .8rem;
   }
@@ -1095,38 +850,6 @@ nav .nav-btn span {
   #goalsList .goal-card--compact .goal-summary-row {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  #tab-goals > :nth-child(4) {
-    min-height: 0;
-  }
-
-  #achievementsList {
-    min-height: 0;
-    max-height: min(45vh, 26rem);
-    max-height: min(45svh, 26rem);
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
-    padding: .2rem .45rem 1.25rem .25rem;
-    scroll-padding-block: .5rem 1rem;
-    scrollbar-width: thin;
-  }
-
-  .achievement-card {
-    gap: .5rem;
-    grid-template-columns: 1.8rem minmax(0, 1fr);
-    padding: .65rem;
-  }
-
-  .achievement-icon {
-    width: 1.8rem;
-    height: 1.8rem;
-  }
-
-  .achievement-card h4,
-  .achievement-card p {
-    overflow-wrap: anywhere;
   }
 
   nav {
@@ -1167,54 +890,11 @@ nav .nav-btn span {
 
   .goal-dialog,
   #resetModal > .glass,
-  #bankChartResetModal > .glass,
   #categoryLimitsModal > .glass,
   #goalModal > .glass,
   #goalOperationModal > .glass {
     width: min(100%, 34rem);
     padding: 1.1rem !important;
-  }
-
-  .bank-chart-reset-actions {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .bank-chart-reset-btn {
-    display: block;
-    width: 100%;
-    min-height: 2.75rem;
-    appearance: none;
-    -webkit-appearance: none;
-    border: 1px solid rgba(148, 163, 184, .32);
-    background: rgba(51, 65, 85, .55);
-    color: #e2e8f0;
-    font-size: .8rem;
-    pointer-events: auto;
-    position: relative;
-    z-index: 1;
-  }
-}
-
-@media (min-width: 640px) and (max-width: 1023px) {
-  #tab-goals {
-    min-height: 0;
-  }
-
-  #tab-goals > :nth-child(4) {
-    min-height: 0;
-  }
-
-  #achievementsList {
-    min-height: 0;
-    max-height: min(58vh, 36rem);
-    max-height: min(58svh, 36rem);
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
-    padding: .25rem .5rem 1.25rem .25rem;
-    scroll-padding-block: .5rem 1rem;
-    scrollbar-width: thin;
   }
 }
 
@@ -1230,10 +910,6 @@ nav .nav-btn span {
   header > button {
     max-width: 8.5rem;
     white-space: normal;
-  }
-
-  #tab-pocket form .grid-cols-2 {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   nav .nav-btn span {
@@ -1257,88 +933,6 @@ nav .nav-btn span {
 }
 
 /* Monthly dashboard: one lead forecast, supporting summaries, then operations. */
-#tab-monthly > :first-child,
-#tab-monthly > :nth-child(2) {
-  min-width: 0;
-  box-shadow: none;
-}
-
-#tab-monthly > :first-child,
-#tab-monthly > :nth-child(2) {
-  border-color: rgba(148, 163, 184, .12);
-  background: #172235;
-}
-
-#tab-monthly > :first-child > label {
-  color: #cbd5e1;
-  font-size: .7rem;
-}
-
-#tab-monthly > :first-child > input {
-  min-height: 3.5rem;
-  border-color: rgba(148, 163, 184, .17);
-  border-radius: .8rem;
-  background: #101a2a;
-  font-size: clamp(1.45rem, 3vw, 1.9rem);
-}
-
-#tab-monthly > :nth-child(2) {
-  background: #141f30;
-}
-
-#tab-monthly > :nth-child(2) h3 {
-  margin-bottom: .9rem;
-  color: #e2e8f0;
-  font-size: .75rem;
-}
-
-#tab-monthly > :nth-child(3),
-#tab-monthly > :nth-child(4) {
-  border-color: rgba(148, 163, 184, .1);
-  background: #121d2d;
-  box-shadow: none;
-}
-
-#tab-monthly > :nth-child(3) > div:first-child,
-#tab-monthly > :nth-child(4) > div:first-child {
-  align-items: flex-start;
-  gap: .8rem;
-}
-
-#tab-monthly > :nth-child(3) h3,
-#tab-monthly > :nth-child(4) h3 {
-  color: #e2e8f0;
-  font-size: .77rem;
-  line-height: 1.4;
-}
-
-#tab-monthly > :nth-child(3) > p,
-#tab-monthly > :nth-child(4) > p {
-  max-width: 42rem;
-  color: #a8b6c9;
-  font-size: .7rem;
-}
-
-#tab-monthly > :nth-child(3) button,
-#tab-monthly > :nth-child(4) button {
-  min-width: 5.5rem;
-  min-height: 2.75rem;
-  flex: 0 0 auto;
-  border-radius: .7rem;
-  font-size: .72rem;
-}
-
-#tab-monthly > :nth-child(3) button {
-  border-color: rgba(125, 211, 252, .22);
-  background: rgba(56, 189, 248, .1);
-  color: #bae6fd;
-}
-
-#tab-monthly > :nth-child(4) button {
-  border-color: rgba(251, 191, 36, .2);
-  background: rgba(245, 158, 11, .1);
-  color: #fde68a;
-}
 
 #fixedExpensesList,
 #extraExpensesList {
@@ -1366,189 +960,6 @@ nav .nav-btn span {
   background: rgba(148, 163, 184, .035);
 }
 
-#tab-monthly > :last-child {
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid rgba(45, 212, 191, .22);
-  border-radius: 1.05rem;
-  background:
-    radial-gradient(ellipse at 94% 0, rgba(45, 212, 191, .09), transparent 40%),
-    #1a293a;
-  box-shadow: 0 18px 38px rgba(2, 6, 23, .25);
-}
-
-#tab-monthly > :last-child::before {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, #34d399 0%, #6ee7b7 58%, rgba(252, 211, 77, .72) 100%);
-  content: "";
-}
-
-#tab-monthly > :last-child > h3 {
-  margin: 0 0 1.15rem;
-  color: #d9e7e8;
-  font-size: 0;
-  font-weight: 700;
-  letter-spacing: .13em;
-  line-height: 1.4;
-  text-transform: uppercase;
-}
-
-#tab-monthly > :last-child > h3::after {
-  color: #a7f3d0;
-  content: "Risparmio stimato";
-  font-size: .78rem;
-}
-
-#tab-monthly > :last-child > .space-y-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .15rem 1.25rem;
-}
-
-#tab-monthly > :last-child > .space-y-2 > :not([hidden]) ~ :not([hidden]) {
-  margin-top: 0;
-}
-
-#tab-monthly > :last-child > .space-y-2 > div:nth-child(-n+4) {
-  align-self: center;
-  min-width: 0;
-  padding: .55rem 0;
-  border-bottom: 1px solid rgba(148, 163, 184, .1);
-  color: #bac9d8;
-  font-size: .72rem;
-}
-
-#tab-monthly > :last-child > .space-y-2 > div:nth-child(-n+4) > span:last-child {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-#tab-monthly > :last-child > .space-y-2 > div:nth-child(3) {
-  min-width: 0;
-}
-
-#tab-monthly > :last-child > .space-y-2 > div:nth-child(3) > div > span:first-child {
-  min-width: 0;
-}
-
-#tab-monthly > :last-child > .space-y-2 > div:nth-child(3) > p {
-  overflow-wrap: anywhere;
-}
-
-#tab-monthly > :last-child > .space-y-2 > div:nth-child(5) {
-  grid-column: 1 / -1;
-  margin-top: .55rem;
-  padding-top: 1rem;
-  border-color: rgba(148, 163, 184, .2);
-}
-
-#tab-monthly > :last-child > .space-y-2 > div:nth-child(5) > div > span:first-child {
-  color: #9fb0c3;
-  font-size: .66rem;
-}
-
-#summarySavings {
-  display: inline-block;
-  margin-top: .15rem;
-  color: #6ee7b7;
-  font-size: clamp(2rem, 5vw, 3rem) !important;
-  letter-spacing: -.055em;
-  line-height: 1.05;
-}
-
-#summarySavingsRate {
-  max-width: 12rem;
-  padding: .45rem .7rem;
-  border-color: rgba(45, 212, 191, .2);
-  background: rgba(11, 26, 35, .72);
-  color: #a7f3d0;
-  font-size: .72rem;
-  text-align: center;
-}
-
-#tab-monthly > :last-child > .space-y-2 > p {
-  grid-column: 1 / -1;
-  max-width: 72rem;
-  color: #a8b6c9;
-  font-size: .7rem;
-  line-height: 1.55;
-}
-
-@media (max-width: 1023px) {
-  #tab-monthly {
-    display: flex;
-    flex-direction: column;
-    gap: .75rem;
-  }
-
-  #tab-monthly > :last-child {
-    order: -1;
-  }
-
-  #tab-monthly > :first-child {
-    order: 0;
-  }
-
-  #tab-monthly > :nth-child(2) {
-    order: 1;
-  }
-
-  #tab-monthly > :nth-child(3) {
-    order: 2;
-  }
-
-  #tab-monthly > :nth-child(4) {
-    order: 3;
-  }
-
-  #tab-monthly > :last-child {
-    padding: 1.1rem !important;
-  }
-}
-
-@media (max-width: 639px) {
-  #tab-monthly > :last-child > .space-y-2 {
-    gap: .1rem .75rem;
-  }
-
-  #tab-monthly > :last-child > .space-y-2 > div:nth-child(-n+4) {
-    font-size: .68rem;
-  }
-
-  #tab-monthly > :last-child > .space-y-2 > div:nth-child(5) {
-    align-items: flex-start;
-    gap: .7rem;
-  }
-
-  #summarySavings {
-    font-size: clamp(1.9rem, 8vw, 2.5rem) !important;
-  }
-
-  #summarySavingsRate {
-    max-width: 9rem;
-    white-space: normal;
-    font-size: .65rem;
-  }
-}
-
-@media (max-width: 359px) {
-  #tab-monthly > :last-child {
-    padding: .9rem !important;
-  }
-
-  #tab-monthly > :last-child > .space-y-2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  #tab-monthly > :last-child > .space-y-2 > div:nth-child(5),
-  #tab-monthly > :last-child > .space-y-2 > p {
-    grid-column: 1;
-  }
-}
-
 @media (min-width: 1024px) {
   nav .nav-btn {
     min-height: 3.55rem;
@@ -1562,84 +973,6 @@ nav .nav-btn span {
     font-size: .75rem !important;
   }
 
-  body:has(#tab-pocket:not(.hidden)) header > div {
-    order: 1;
-  }
-
-  body:has(#tab-pocket:not(.hidden)) header::after {
-    order: 2;
-    margin-left: auto;
-    color: #cbd5e1;
-    content: "POCKET  /  GESTIONE SETTIMANALE";
-    font-size: .68rem;
-    font-weight: 700;
-    letter-spacing: .14em;
-  }
-
-  body:has(#tab-pocket:not(.hidden)) header > button {
-    order: 3;
-    margin-left: 1.4rem;
-    border-color: rgba(148, 163, 184, .18);
-    background: #172235;
-  }
-
-  #tab-pocket {
-    gap: 1.1rem 1.2rem;
-    align-items: stretch;
-  }
-
-  main > #tab-pocket:not(.hidden) {
-    width: 100%;
-    max-width: 1720px;
-    margin-inline: auto;
-  }
-
-  #tab-pocket > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 0;
-  }
-
-  #tab-pocket > :first-child {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: center;
-    gap: .85rem 1rem;
-    min-height: 18rem;
-    overflow: hidden;
-    padding: clamp(1.6rem, 2.7vw, 2.5rem) !important;
-    border: 1px solid rgba(252, 211, 77, .18);
-    border-radius: 1.05rem;
-    background: #182538;
-    box-shadow: 0 18px 38px rgba(2, 6, 23, .24);
-  }
-
-  #tab-pocket > :first-child,
-  #tab-pocket > :nth-child(3) {
-    align-self: stretch;
-  }
-
-  #tab-pocket > :first-child::before {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 3px;
-    background: #fbbf24;
-    content: "";
-  }
-
-  #tab-pocket > :first-child > div:first-child {
-    grid-column: 1 / -1;
-    align-items: center;
-    gap: 1rem;
-    margin: 0;
-  }
-
-  #tab-pocket > :first-child > div:first-child > span:first-child {
-    color: #bdc8d7;
-    font-size: .68rem;
-    font-weight: 700;
-    letter-spacing: .16em;
-  }
-
   #weeklyBudgetBadge {
     min-height: 2.75rem;
     padding: .4rem .75rem;
@@ -1648,13 +981,6 @@ nav .nav-btn span {
     color: #e8d59c;
     font-size: .68rem;
     font-weight: 600;
-  }
-
-  #tab-pocket > :first-child > div:nth-child(2) {
-    grid-column: 1 / -1;
-    align-items: baseline;
-    gap: .8rem;
-    margin: .1rem 0 .35rem;
   }
 
   #pocketRemaining {
@@ -1670,34 +996,9 @@ nav .nav-btn span {
     color: var(--negative) !important;
   }
 
-  #tab-pocket > :first-child > div:nth-child(2) > span:last-child {
-    color: #aeb9c9;
-    font-size: .86rem;
-  }
-
-  #tab-pocket > :first-child > div:nth-child(3) {
-    grid-column: 1 / -1;
-    height: .75rem;
-    margin: .1rem 0 .2rem;
-    padding: .12rem;
-    border: 1px solid rgba(252, 211, 77, .15);
-    border-radius: 99px;
-    background: #101a2a;
-  }
-
   #pocketProgressBar {
     border-radius: 99px;
     background-color: var(--pocket-progress) !important;
-  }
-
-  #tab-pocket > :first-child > div:nth-child(4) {
-    grid-column: 1 / -1;
-    align-items: center;
-    gap: 1rem;
-    padding-top: .75rem;
-    border-color: rgba(148, 163, 184, .16);
-    color: #aeb9c9;
-    font-size: .72rem;
   }
 
   #pocketSpent,
@@ -1706,135 +1007,6 @@ nav .nav-btn span {
     color: #e2e8f0;
     font-variant-numeric: tabular-nums;
     font-size: .84rem;
-  }
-
-  #tab-pocket > :nth-child(2) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    padding: 1rem 1.1rem !important;
-    border: 1px solid rgba(148, 163, 184, .12);
-    border-radius: .9rem;
-    background: #141f30;
-    box-shadow: none;
-  }
-
-  #tab-pocket > :nth-child(2) > h3 {
-    margin: 0 0 .9rem;
-    color: #e2e8f0;
-    font-size: .72rem;
-    letter-spacing: .11em;
-  }
-
-  #tab-pocket > :nth-child(2) > h3 i {
-    color: #6ee7b7;
-  }
-
-  #addExpenseForm {
-    display: grid;
-    grid-template-columns:
-      minmax(12rem, 1.1fr)
-      minmax(7rem, .6fr)
-      minmax(19rem, 1.7fr)
-      minmax(10rem, .72fr);
-    align-items: center;
-    gap: .65rem .8rem;
-  }
-
-  #addExpenseForm > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 0;
-  }
-
-  #addExpenseForm > div:first-child {
-    display: contents;
-  }
-
-  #expenseTitle {
-    grid-column: 1;
-    min-width: 0;
-    min-height: 3rem;
-  }
-
-  #expenseAmount {
-    grid-column: 2;
-    min-width: 0;
-    min-height: 3rem;
-  }
-
-  #categorySelector {
-    grid-column: 3;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    width: 100%;
-    max-width: 40rem;
-    justify-self: center;
-    gap: .25rem;
-  }
-
-  #categorySelector .cat-btn {
-    min-width: 0;
-    min-height: 3rem;
-    flex-direction: row;
-    justify-content: center;
-    gap: .2rem;
-    padding: .35rem .15rem;
-    border-radius: .65rem;
-    white-space: nowrap;
-  }
-
-  #categorySelector .cat-btn i {
-    font-size: .7rem;
-  }
-
-  #categorySelector .cat-btn span {
-    overflow: hidden;
-    font-size: .59rem;
-    text-overflow: ellipsis;
-  }
-
-  #addExpenseForm > button[type="submit"] {
-    grid-column: 4;
-    min-height: 3rem;
-    padding-inline: .75rem;
-    border: 1px solid rgba(52, 211, 153, .36);
-    background: #34d399;
-    color: #06251c;
-    font-size: .76rem;
-    box-shadow: 0 5px 16px rgba(52, 211, 153, .1);
-  }
-
-  #addExpenseForm > button[type="submit"]:hover {
-    background: #6ee7b7;
-  }
-
-  #addExpenseForm > p {
-    grid-column: 1 / -1;
-    margin: 0;
-    color: #9aa9bc;
-    font-size: .67rem;
-    text-align: left;
-  }
-
-  #tab-pocket > :nth-child(3) {
-    display: flex;
-    min-height: 100%;
-    flex-direction: column;
-    padding: 1rem 1.1rem !important;
-    border: 1px solid rgba(148, 163, 184, .12);
-    border-radius: .9rem;
-    background: #131f30;
-    box-shadow: none;
-  }
-
-  #tab-pocket > :nth-child(3) > div:first-child {
-    align-items: center;
-    gap: .75rem;
-    margin-bottom: .85rem;
-  }
-
-  #tab-pocket > :nth-child(3) h3 {
-    color: #d7e0ec;
-    font-size: .69rem;
-    letter-spacing: .1em;
   }
 
   #manageCategoryLimitsBtn {
@@ -1905,56 +1077,9 @@ nav .nav-btn span {
     background: #fda4af;
   }
 
-  #tab-pocket > :last-child {
-    display: grid;
-    grid-template-columns: minmax(15rem, .8fr) minmax(0, 1.2fr);
-    grid-template-areas:
-      "heading filters"
-      "reset reset"
-      "list list";
-    align-items: end;
-    gap: .75rem 1.4rem;
-    padding: 1.2rem 1.25rem !important;
-    border: 1px solid rgba(148, 163, 184, .1);
-    border-radius: .9rem;
-    background: #111c2b;
-    box-shadow: none;
-  }
-
-  #tab-pocket > :last-child > div:first-child {
-    grid-area: heading;
-    align-items: baseline;
-    gap: .7rem;
-    margin: 0;
-  }
-
-  #tab-pocket > :last-child > div:first-child h3 {
-    color: #e6edf5;
-    font-size: 1rem;
-    font-weight: 650;
-    letter-spacing: -.02em;
-    text-transform: none;
-  }
-
-  #tab-pocket > :last-child > div:first-child h3 i {
-    color: #fcd34d;
-  }
-
   #expenseCount {
     color: #9eacbf;
     font-variant-numeric: tabular-nums;
-  }
-
-  #tab-pocket > :last-child > div:nth-child(2) {
-    grid-area: filters;
-    grid-template-columns: minmax(0, 1fr) minmax(9rem, .58fr);
-    gap: .7rem;
-    margin: 0;
-  }
-
-  #tab-pocket > :last-child label {
-    color: #aebbd0;
-    font-size: .67rem;
   }
 
   #weeklyExpenseSearch,
@@ -2072,20 +1197,6 @@ nav .nav-btn span {
     color: #fda4af;
   }
 
-  #tab-condo > :first-child {
-    align-self: stretch;
-    border-color: rgba(125, 211, 252, .16);
-    border-left: 3px solid #38bdf8;
-    background: #172538;
-    box-shadow: 0 15px 34px rgba(2, 6, 23, .18);
-  }
-
-  #tab-condo > :first-child > label {
-    color: #b8c6d7;
-    font-size: .7rem;
-    letter-spacing: .1em;
-  }
-
   #bankBalanceInput {
     min-height: 4.2rem;
     border-color: rgba(148, 163, 184, .18);
@@ -2093,47 +1204,6 @@ nav .nav-btn span {
     color: #e8eef6;
     font-size: clamp(2rem, 3.2vw, 2.75rem) !important;
     letter-spacing: -.055em;
-  }
-
-  #tab-condo > :first-child > p {
-    color: #a7b5c8;
-    font-size: .72rem;
-    line-height: 1.6;
-  }
-
-  #tab-condo > :first-child > .grid {
-    gap: .65rem;
-  }
-
-  #tab-condo > :first-child > .grid > button {
-    min-height: 2.75rem;
-    border-radius: .7rem;
-    font-size: .75rem;
-  }
-
-  #tab-condo > :nth-child(2),
-  #tab-condo > :nth-child(4) {
-    border-color: rgba(148, 163, 184, .11);
-    background: #131f30;
-    box-shadow: none;
-  }
-
-  #tab-condo > :nth-child(2) h3,
-  #tab-condo > :nth-child(4) h3 {
-    color: #dce5ef;
-    font-size: .78rem;
-    letter-spacing: -.01em;
-    text-transform: none;
-  }
-
-  #tab-condo > :nth-child(3) {
-    border-color: rgba(148, 163, 184, .15);
-    background: #172235;
-    box-shadow: 0 12px 28px rgba(2, 6, 23, .16);
-  }
-
-  #tab-condo > :nth-child(3) h3 i {
-    color: #7dd3fc;
   }
 
   #bankTrend {
@@ -2247,52 +1317,6 @@ nav .nav-btn span {
     min-height: 2.75rem;
   }
 
-  #tab-trends > :first-child,
-  #tab-trends > :nth-child(4) {
-    border-color: rgba(148, 163, 184, .11);
-    background: #131f30;
-    box-shadow: none;
-  }
-
-  #tab-trends > :first-child {
-    display: grid;
-    grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
-    align-items: end;
-    gap: .7rem 1rem;
-  }
-
-  #tab-trends > :first-child > h2 {
-    grid-column: 1 / -1;
-    margin: 0;
-    color: #e0e8f2;
-    font-size: .78rem;
-    letter-spacing: .02em;
-    text-transform: none;
-  }
-
-  #tab-trends > :first-child label {
-    color: #afbdd0;
-    font-size: .68rem;
-  }
-
-  #tab-trends > :first-child select {
-    min-height: 2.75rem;
-    border-color: rgba(148, 163, 184, .16);
-    border-radius: .7rem;
-    background: #101a2a;
-    font-size: .75rem;
-  }
-
-  #tab-trends > :nth-child(2) {
-    display: flex;
-    min-height: 9.5rem;
-    flex-direction: column;
-    justify-content: center;
-    border-color: rgba(45, 212, 191, .16);
-    background: #172538;
-    box-shadow: none;
-  }
-
   #spendingTrendSelectedMonth {
     color: #b3c1d2;
     font-size: .7rem;
@@ -2310,29 +1334,6 @@ nav .nav-btn span {
     font-size: .74rem;
   }
 
-  #spendingTrendComparisonNote {
-    color: #a5b3c6;
-    font-size: .68rem;
-  }
-
-  #tab-trends > :nth-child(3) {
-    border-color: rgba(125, 211, 252, .16);
-    background: #172538;
-    box-shadow: 0 15px 34px rgba(2, 6, 23, .18);
-  }
-
-  #tab-trends > :nth-child(3) h3 {
-    color: #e2eaf3;
-    font-size: .9rem;
-    text-transform: none;
-  }
-
-  #spendingTrendChartDescription,
-  #spendingTrendCategoryNote {
-    color: #a9b7c9;
-    font-size: .69rem;
-  }
-
   #spendingTrendChart > .space-y-3 {
     display: grid;
     gap: .8rem;
@@ -2346,20 +1347,6 @@ nav .nav-btn span {
 
   #spendingTrendChart .spending-trend-bar {
     background: #7dd3fc;
-  }
-
-  #tab-trends > :nth-child(3) .overflow-x-auto {
-    border-top: 1px solid rgba(148, 163, 184, .11);
-  }
-
-  #tab-trends > :nth-child(4) {
-    align-self: stretch;
-  }
-
-  #tab-trends > :nth-child(4) h3 {
-    color: #e2eaf3;
-    font-size: .78rem;
-    text-transform: none;
   }
 
   #spendingTrendCategories {
@@ -2380,106 +1367,7 @@ nav .nav-btn span {
     border-bottom: 0;
   }
 
-  #tab-trends > :last-child {
-    align-self: stretch;
-    padding: 1.1rem !important;
-    border-left: 2px solid rgba(125, 211, 252, .28);
-    color: #a5b3c6;
-    font-size: .7rem;
-    line-height: 1.65;
-  }
-
-  #tab-goals > :first-child {
-    display: flex;
-    min-height: 15rem;
-    flex-direction: column;
-    justify-content: space-between;
-    border-color: rgba(45, 212, 191, .16);
-    background: #172538;
-    box-shadow: none;
-  }
-
-  #tab-goals > :first-child h2 {
-    color: #edf3f8;
-    font-size: 1.35rem;
-  }
-
-  #tab-goals .goals-summary > .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
-    gap: .65rem;
-  }
-
-  #tab-goals .goal-stat {
-    padding: .8rem .7rem;
-    background: rgba(8, 18, 31, .52);
-  }
-
-  #tab-goals .goal-stat span {
-    color: #aebbd0;
-    font-size: .67rem;
-  }
-
-  #tab-goals .goal-stat strong {
-    color: #e5edf6;
-    font-size: clamp(.88rem, 1.15vw, 1.1rem);
-  }
-
-  #tab-goals .goal-stat:first-child strong {
-    color: #f3c76b;
-  }
-
-  #tab-goals .goal-unallocated strong {
-    color: #a7f3d0;
-  }
-
-  #tab-goals > :nth-child(2) {
-    display: flex;
-    flex-direction: column;
-    border-color: rgba(148, 163, 184, .13);
-    background: #131f30;
-    box-shadow: none;
-  }
-
-  #tab-goals > :nth-child(2) > div:last-child {
-    flex: 1;
-  }
-
-  #nextGoalContent {
-    height: 100%;
-  }
-
-  #nextGoalContent > .goal-next-card,
-  #nextGoalContent > .goal-empty {
-    display: flex;
-    height: 100%;
-    flex-direction: column;
-    justify-content: center;
-    border: 0;
-    background: transparent;
-    padding: .35rem .1rem;
-  }
-
-  #nextGoalContent .goal-next-card > button {
-    min-height: 2.75rem;
-    align-self: flex-start;
-  }
-
-  #tab-goals > :nth-child(3),
-  #tab-goals > :nth-child(4) {
-    border-color: rgba(148, 163, 184, .11);
-    background: #131f30;
-    box-shadow: none;
-  }
-
-  #tab-goals > :nth-child(3) > div:first-child,
-  #tab-goals > :nth-child(4) > div:first-child {
-    padding-bottom: .8rem;
-    border-bottom: 1px solid rgba(148, 163, 184, .1);
-  }
-
-  #goalStatusFilter,
-  #achievementFilter {
+  #goalStatusFilter {
     min-height: 2.75rem;
   }
 
@@ -2509,113 +1397,14 @@ nav .nav-btn span {
     padding: .6rem .7rem;
   }
 
-  #tab-goals > :nth-child(4) {
-    background: #111c2b;
-  }
-
-  #tab-goals > :nth-child(4) > p:last-child {
-    color: #94a3b8;
-  }
-
-  #tab-archive > :first-child {
-    display: flex;
-    min-height: 11rem;
-    flex-direction: column;
-    justify-content: center;
-    border-color: rgba(45, 212, 191, .15);
-    border-left-width: 2px;
-    background: #172538;
-    box-shadow: none;
-  }
-
-  #tab-archive > :first-child > p {
-    color: #a9b7c9;
-    font-size: .69rem;
-  }
-
   #accumulatedSavings {
     color: var(--savings-value) !important;
     font-size: clamp(2rem, 3vw, 2.65rem) !important;
   }
 
-  #tab-archive > :nth-child(2),
-  #tab-archive > :nth-child(3),
-  #tab-archive > :nth-child(4) {
-    border-color: rgba(148, 163, 184, .12);
-    background: #131f30;
-  }
-
-  #tab-archive > :nth-child(2) h3,
-  #tab-archive > :nth-child(3) h3,
-  #tab-archive > :nth-child(4) h3 {
-    color: #dce6f1;
-    font-size: .76rem;
-    text-transform: none;
-  }
-
   #weeksChart > .flex.items-end {
     min-height: 8rem;
     padding-inline: .5rem;
-  }
-
-  #tab-archive #historicalWeeksList {
-    display: block;
-  }
-
-  #tab-archive #historicalWeeksList > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 0;
-  }
-
-  #tab-archive #historicalWeeksList > .glass-card {
-    min-width: 0;
-    gap: .8rem;
-    padding: .7rem .25rem !important;
-    border: 0;
-    border-bottom: 1px solid rgba(148, 163, 184, .1);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  #tab-archive #historicalWeeksList > .glass-card:last-child {
-    border-bottom: 0;
-  }
-
-  #tab-archive #historicalWeeksList > .glass-card button {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-  }
-
-  #tab-archive > :nth-child(4) {
-    display: flex;
-    flex-direction: column;
-  }
-
-  #tab-archive > :nth-child(4) > button:first-of-type {
-    min-height: 2.75rem;
-    border-color: rgba(56, 189, 248, .25);
-    background: rgba(56, 189, 248, .11);
-    color: #bae6fd;
-  }
-
-  #tab-archive > :nth-child(4) .grid > button,
-  #tab-archive > :nth-child(4) > label {
-    min-height: 2.75rem;
-  }
-
-  #tab-archive > :nth-child(4) > p:nth-of-type(2) {
-    color: #94a3b8;
-    font-size: .69rem;
-    line-height: 1.6;
-  }
-
-  #tab-archive > :nth-child(4) > button:last-child {
-    min-height: 2.75rem;
-    margin-top: auto !important;
-    padding-top: .85rem !important;
-    border-top: 1px solid rgba(251, 113, 133, .16);
-    border-radius: 0;
-    background: transparent;
-    color: #fda4af;
   }
 }
 
@@ -2733,10 +1522,7 @@ nav .nav-btn span {
 }
 
 :root[data-theme] .glass-card,
-:root[data-theme] .goal-card,
-:root[data-theme] .goal-next-card,
-:root[data-theme] .goal-stat,
-:root[data-theme] .achievement-card {
+:root[data-theme] .goal-card {
   border-color: var(--border) !important;
   background: var(--surface-card) !important;
   color: var(--text-primary);
@@ -2747,14 +1533,12 @@ nav .nav-btn span {
   background: var(--surface-hover) !important;
 }
 
-:root[data-theme] .goal-dialog,
-:root[data-theme] .bank-chart-reset-dialog {
+:root[data-theme] .goal-dialog {
   border-color: var(--border-strong);
   background: var(--surface);
 }
 
 :root[data-theme] #resetModal,
-:root[data-theme] #bankChartResetModal,
 :root[data-theme] #categoryLimitsModal,
 :root[data-theme] #goalModal,
 :root[data-theme] #goalOperationModal {
@@ -2862,18 +1646,6 @@ nav .nav-btn span {
 
 :root[data-theme] .goal-action-primary {
   color: var(--positive) !important;
-}
-
-:root[data-theme] .bank-chart-reset-confirm {
-  color: var(--negative) !important;
-}
-
-:root[data-theme] #tab-monthly > :last-child > h3::after {
-  color: var(--positive);
-}
-
-:root[data-theme] #tab-pocket > :last-child > div:first-child h3 i {
-  color: var(--warning) !important;
 }
 
 :root[data-theme] [class~="text-white"] {
@@ -3045,4 +1817,133 @@ nav .nav-btn span {
 
 :root[data-theme] [class~="text-amber-300/70"] {
   color: var(--warning) !important;
+}
+
+/* ---------- struttura a quattro schede ---------- */
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .75rem;
+  color: var(--text-secondary);
+  font-size: .85rem !important;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+
+.card-head .card-title {
+  margin-bottom: 0;
+}
+
+.sum-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .55rem 0;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: .8rem;
+}
+
+.sum-row strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sum-row small {
+  display: block;
+  font-size: .7rem;
+}
+
+.two-up {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.two-up span {
+  display: block;
+  color: var(--text-muted);
+  font-size: .72rem;
+}
+
+.two-up strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.disclosure {
+  width: 100%;
+  margin-bottom: 0;
+  text-align: left;
+}
+
+.disclosure::after {
+  margin-left: auto;
+  content: "+";
+  font-size: 1.1rem;
+}
+
+.disclosure[aria-expanded="true"]::after {
+  content: "−";
+}
+
+.icon-btn,
+.settings-btn {
+  display: inline-grid;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+}
+
+.icon-btn {
+  color: var(--text-muted);
+  font-size: .75rem;
+}
+
+.goal-card--compact .goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.goal-card--compact .goal-actions > button {
+  min-height: 2.4rem;
+  padding: .4rem .75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: .65rem;
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+.goals-grid {
+  display: grid;
+  gap: .75rem;
+}
+
+.goal-head h4 {
+  font-size: .9rem;
+}
+
+.goal-status {
+  padding: .1rem .5rem;
+  font-size: .68rem;
+}
+
+.theme-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
