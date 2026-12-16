@@ -14,8 +14,28 @@ Dopo un reset del solo grafico del conto, i backup includono il campo facoltativ
 
 ## Installazione come PWA
 
-Apri MyLittleBudget in un browser compatibile tramite HTTPS (o localhost), poi scegli “Installa app” / “Aggiungi alla schermata Home” dal menu del browser. Una copia dell’interfaccia e dei file locali può essere disponibile offline dopo il primo caricamento; funzioni che dipendono da servizi online, come Google Drive e le librerie caricate da CDN, richiedono una connessione.
+Apri MyLittleBudget in un browser compatibile tramite HTTPS (o localhost), poi scegli “Installa app” / “Aggiungi alla schermata Home” dal menu del browser. Una copia dell’interfaccia e dei file locali può essere disponibile offline dopo il primo caricamento; funzioni che dipendono da servizi online, come Google Drive, richiedono una connessione. Stili e icone sono inclusi nella cartella `vendor/`, quindi funzionano anche offline.
 
 Gli aggiornamenti della PWA vengono applicati solo dopo aver scelto “Ricarica” nell’avviso mostrato dall’app.
 
 Per ogni pubblicazione di una nuova versione dell’app, incrementa `CACHE_VERSION` in `sw.js` (e mantieni allineato `app-shell-version` in `index.html`). Questo fa installare al browser un worker e una cache shell nuovi; le richieste HTML e degli asset shell sono network-first, con fallback alla copia precache quando il dispositivo è offline. L’aggiornamento resta in attesa finché l’utente non sceglie “Ricarica”.
+
+## Stili
+
+`vendor/tailwind.css` è generato dalle classi usate in `index.html` e nei file `.js`. Dopo aver aggiunto o cambiato classi Tailwind, rigeneralo:
+
+```sh
+npx tailwindcss@3.4.17 -i tailwind.input.css -o vendor/tailwind.css --minify
+```
+
+## Test
+
+I test usano solo Node.js, senza dipendenze da installare:
+
+```sh
+node --test tests/*.test.js
+```
+
+## Movimenti programmati
+
+Un’entrata o un’uscita con data futura viene salvata nel campo facoltativo `scheduledMovements` e modifica il saldo solo nel giorno indicato. I backup precedenti senza questo campo restano validi.

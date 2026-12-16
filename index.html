@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-title" content="MyLittleBudget">
-<meta name="app-shell-version" content="4">
+<meta name="app-shell-version" content="5">
 <script id="theme-bootstrap">
 (function () {
   'use strict';
@@ -68,10 +68,11 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="desktop-layout.css">
 <link rel="stylesheet" href="app.css">
+<!-- Generato da Tailwind (vedi README): resta per ultimo, come lo stile che prima inseriva la CDN. -->
+<link rel="stylesheet" href="vendor/tailwind.css">
 </head>
 <body class="min-h-screen pb-24 text-slate-100 flex flex-col justify-between">
 
@@ -259,7 +260,7 @@
     </div>
 
     <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-2"><i class="fa-solid fa-calendar-day text-amber-400"></i> Prossimi addebiti del mese</h3>
+      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-2"><i class="fa-solid fa-calendar-day text-amber-400"></i> Prossimi movimenti</h3>
       <p id="projectedLine" class="text-11px text-slate-400 mb-3"></p>
       <div id="upcomingList" class="space-y-2"></div>
     </div>

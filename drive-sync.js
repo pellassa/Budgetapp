@@ -125,6 +125,10 @@
   function saveToDrive() {
     if (busy) return;
     if (!window.BudgetApp) { setStatus('App non pronta: ricarica la pagina.', true); return; }
+    if (window.BudgetApp.isStorageLocked()) {
+      setStatus('I dati su questo dispositivo non sono leggibili: il backup su Drive non è stato modificato.', true);
+      return;
+    }
     if (!window.BudgetApp.hasData() &&
         !confirm('Su questo dispositivo non ci sono dati. Salvare comunque su Drive?\n\nAttenzione: potresti sostituire un backup esistente con dati vuoti.')) return;
     setBusy(true);
@@ -151,7 +155,9 @@
       if (!res.ok) { setStatus('Salvataggio annullato. Nessuna modifica su Drive.'); return; }
       setStatus('Salvataggio in corso\u2026');
       var payload = { app: 'budgetapp', schemaVersion: 1, updatedAt: Date.now(), data: window.BudgetApp.getData() };
+      payload.data.lastBackup = payload.updatedAt;
       return writeBackup(token, res.existing, payload).then(function () {
+        window.BudgetApp.markBackup(payload.updatedAt);
         window.BudgetApp.recordAchievementEvent('driveBackup');
         setStatus('Backup salvato su Drive il ' + fmt(payload.updatedAt) + '.');
       });
