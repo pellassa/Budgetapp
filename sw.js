@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_VERSION = 'mylittlebudget-shell-v4';
+var CACHE_VERSION = 'mylittlebudget-shell-v5';
 var CACHE_PREFIX = 'mylittlebudget-shell-';
 var SHELL_ASSETS = [
   './',
@@ -9,6 +9,10 @@ var SHELL_ASSETS = [
   './pwa-update.js',
   './app.css',
   './desktop-layout.css',
+  './vendor/tailwind.css',
+  './vendor/fontawesome/css/all.min.css',
+  './vendor/fontawesome/webfonts/fa-solid-900.woff2',
+  './vendor/fontawesome/webfonts/fa-brands-400.woff2',
   './swipe-navigation.js',
   './drive-sync.js',
   './manifest.webmanifest',

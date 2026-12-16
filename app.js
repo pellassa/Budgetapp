@@ -103,6 +103,9 @@
   var goalStatusFilter = 'all';
   var pendingAchievementAnnouncements = [];
   var dataLoadWarning = null;
+  /* true quando i dati salvati non sono leggibili: finché resta attivo non si scrive nulla sul dispositivo */
+  var storageLocked = false;
+  var unreadableRawData = null;
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function round2(n) { return Math.round(n * 100) / 100; }
@@ -216,7 +219,8 @@
       historicalWeeks: [],
       categoryLimits: {},
       goals: [],
-      achievementState: {}
+      scheduledMovements: [],
+      achievementState: emptyAchievementState()
     };
   }
 
@@ -442,7 +446,7 @@
     if (!d.currentWeek || typeof d.currentWeek !== 'object') d.currentWeek = base.currentWeek;
     if (!Array.isArray(d.currentWeek.expenses)) d.currentWeek.expenses = [];
     if (typeof d.currentWeek.initialBudget !== 'number') d.currentWeek.initialBudget = d.weeklyTarget;
-    ['fixedExpenses', 'extraExpenses', 'historicalWeeks', 'salaryPosted'].forEach(function (key) {
+    ['fixedExpenses', 'extraExpenses', 'historicalWeeks', 'salaryPosted', 'scheduledMovements'].forEach(function (key) {
       if (!Array.isArray(d[key])) d[key] = [];
     });
     if (d.goals === undefined || d.goals === null) d.goals = [];
@@ -456,6 +460,9 @@
     });
     if (d.achievementState === undefined || d.achievementState === null) d.achievementState = emptyAchievementState();
     normalizeAchievementState(d.achievementState);
+    [d.currentWeek.expenses, d.fixedExpenses, d.extraExpenses, d.scheduledMovements].forEach(function (list) {
+      list.forEach(function (item) { if (item.id === undefined || item.id === null) item.id = uid(); });
+    });
     d.fixedExpenses.forEach(function (f) {
       if (f.day === undefined || f.day === '') f.day = null;
       if (!f.since) f.since = nowKey;
@@ -472,11 +479,15 @@
   }
 
   function loadData() {
+    var raw = null;
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
+      raw = localStorage.getItem(STORAGE_KEY);
       return normalize(raw ? JSON.parse(raw) : null);
     } catch (e) {
-      dataLoadWarning = 'I dati locali non sono leggibili completamente. Non sono stati sovrascritti; esporta o verifica il backup prima di continuare.';
+      storageLocked = true;
+      unreadableRawData = raw;
+      dataLoadWarning = 'I dati salvati su questo dispositivo non sono leggibili. Non sono stati sovrascritti: finché non importi un backup valido o scegli “Azzera tutto”, le modifiche non vengono salvate.' +
+        (raw ? ' Con “Scarica JSON” nella scheda Archivio puoi conservare una copia dei dati originali.' : '');
       console.error('Impossibile normalizzare i dati locali.', e);
       return makeDefault();
     }
@@ -484,9 +495,19 @@
 
   var appData = loadData();
 
+  function writeStorage(data) {
+    if (storageLocked) throw new Error('Salvataggio sospeso: i dati originali non sono leggibili.');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+  function unlockStorage() {
+    storageLocked = false;
+    unreadableRawData = null;
+    dataLoadWarning = null;
+  }
+
   function saveData() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      writeStorage(appData);
     } catch (e) {
       if (byId('goalsStatus')) setGoalStatus('Le modifiche sono visibili in questa sessione ma non è stato possibile salvarle localmente. Libera spazio ed esporta un backup.', true);
     }
@@ -577,18 +598,32 @@
       var noon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0).getTime();
       t = (isoOf(d) === isoOf(new Date())) ? Date.now() : noon;
     }
-    adjustBank(sign * amount, note.trim() || (sign > 0 ? 'Entrata' : 'Uscita'), { src: 'manual', t: t });
+    var label = note.trim() || (sign > 0 ? 'Entrata' : 'Uscita');
+    if (d && d.getTime() > startOfDay(new Date()).getTime()) {
+      appData.scheduledMovements.push({ id: uid(), name: label, amount: round2(sign * amount), date: isoOf(d) });
+      saveData();
+      alert('Movimento programmato per il ' + fmtDMY(d) + ': il saldo cambierà quel giorno. Lo trovi tra i prossimi movimenti.');
+      return;
+    }
+    adjustBank(sign * amount, label, { src: 'manual', t: t });
+    saveData();
+  }
+
+  function deleteScheduledMovement(id) {
+    var m = appData.scheduledMovements.filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!m || !confirm('Eliminare il movimento programmato "' + m.name + '" (' + eurSigned(m.amount) + ')?')) return;
+    appData.scheduledMovements = appData.scheduledMovements.filter(function (x) { return x !== m; });
     saveData();
   }
 
   function deleteBankEntry(id) {
-    var e = appData.bankHistory.filter(function (x) { return x.id === id; })[0];
+    var e = appData.bankHistory.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!e) return;
     var meta = SRC[e.src] || SRC.manual;
     if (!meta.del) { alert('Questo movimento non si elimina da qui. Per le spese pocket usa la scheda Pocket; per sistemare il saldo usa la correzione.'); return; }
     if (!confirm('Eliminare il movimento "' + e.note + '" (' + eurSigned(e.delta) + ')?')) return;
     var previousBalance = appData.bankBalance;
-    appData.bankHistory = appData.bankHistory.filter(function (x) { return x.id !== id; });
+    appData.bankHistory = appData.bankHistory.filter(function (x) { return String(x.id) !== String(id); });
     recomputeBankOn(appData);
     syncBankChartAfterDelete(e.id, previousBalance);
     saveData();
@@ -649,11 +684,20 @@
         x.posted = true; changed = true;
       }
     });
+
+    appData.scheduledMovements = appData.scheduledMovements.filter(function (m) {
+      var d = fromIso(m.date);
+      if (!d || d.getTime() > today) return true;
+      var t = Math.min(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0).getTime(), nowT);
+      pushBank(m.amount, m.name, { src: 'manual', t: t });
+      changed = true;
+      return false;
+    });
     return changed;
   }
 
   function postFixedNow(id) {
-    var f = appData.fixedExpenses.filter(function (x) { return x.id === id; })[0];
+    var f = appData.fixedExpenses.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!f) return;
     var key = ymKey(new Date());
     if (f.posted.indexOf(key) >= 0) return;
@@ -661,11 +705,27 @@
     f.posted.push(key);
     saveData();
   }
+  /* Mese a cui appartiene una spesa extra: data indicata, altrimenti mese di addebito; se non è ancora addebitata, il mese in corso. */
+  function extraExpenseMonth(x, now) {
+    var date = x.date ? fromIso(x.date) : null;
+    if (date) return ymKey(date);
+    if (!x.posted) return ymKey(now || new Date());
+    if (typeof x.postedAt === 'number') return monthKeyFromTimestamp(x.postedAt);
+    var entry = appData.bankHistory.filter(function (e) {
+      return e.src === 'extra' && e.refId !== null && e.refId !== undefined && String(e.refId) === String(x.id);
+    })[0];
+    return entry ? monthKeyFromTimestamp(entry.t) : null;
+  }
+  function extraExpensesOfMonth(now) {
+    var key = ymKey(now || new Date());
+    return appData.extraExpenses.filter(function (x) { return extraExpenseMonth(x, now) === key; });
+  }
   function postExtraNow(id) {
-    var x = appData.extraExpenses.filter(function (e) { return e.id === id; })[0];
+    var x = appData.extraExpenses.filter(function (e) { return String(e.id) === String(id); })[0];
     if (!x || x.posted) return;
     pushBank(-x.amount, 'Spesa extra: ' + x.name, { src: 'extra', refId: x.id });
     x.posted = true;
+    x.postedAt = Date.now();
     saveData();
   }
   function postSalaryNow() {
@@ -698,18 +758,29 @@
       if (d && ymKey(d) !== key) return;
       items.push({ kind: 'extra', id: x.id, name: x.name, amount: -x.amount, date: d });
     });
+    var later = [];
+    appData.scheduledMovements.forEach(function (m) {
+      var d = fromIso(m.date);
+      if (!d || d.getTime() <= today) return;
+      (ymKey(d) === key ? items : later).push({ kind: 'manual', id: m.id, name: m.name, amount: m.amount, date: d });
+    });
+    later.sort(function (a, b) { return a.date.getTime() - b.date.getTime(); });
     items.sort(function (a, b) {
       var ta = a.date ? a.date.getTime() : Infinity, tb = b.date ? b.date.getTime() : Infinity;
       return ta - tb;
     });
     var delta = items.reduce(function (a, i) { return a + i.amount; }, 0);
-    return { items: items, projected: round2((parseFloat(appData.bankBalance) || 0) + delta), delta: round2(delta) };
+    var pocket = monthlyPocketForecast(now).remaining;
+    return {
+      items: items, later: later, pocket: pocket, delta: round2(delta),
+      projected: round2((parseFloat(appData.bankBalance) || 0) + delta - pocket)
+    };
   }
 
   /* ---------- pocket mensile ---------- */
-  function sundaysInMonth(y, m) {
+  function sundaysInMonth(y, m, afterDay) {
     var count = 0, n = new Date(y, m + 1, 0).getDate();
-    for (var d = 1; d <= n; d++) { if (new Date(y, m, d).getDay() === 0) count++; }
+    for (var d = (afterDay || 0) + 1; d <= n; d++) { if (new Date(y, m, d).getDay() === 0) count++; }
     return count;
   }
   function monthlyPocketForecast(now) {
@@ -727,7 +798,11 @@
     var cwIn = !!(cEnd && cEnd.getFullYear() === y && cEnd.getMonth() === m);
     var curr = cwIn ? Math.max(Number(cw.initialBudget) || 0, sum(cw.expenses)) : 0;
     var totalWeeks = sundaysInMonth(y, m);
-    var future = Math.max(0, totalWeeks - closed - (cwIn ? 1 : 0));
+    /* solo le settimane che finiscono dopo quella in corso: quelle passate e mai registrate non sono future */
+    var monthEnd = new Date(y, m + 1, 0);
+    var lastCounted = cEnd && cEnd.getTime() > startOfDay(n).getTime() ? cEnd : startOfDay(n);
+    var future = lastCounted.getTime() >= monthEnd.getTime() ? 0 : sundaysInMonth(y, m, lastCounted.getDate());
+    var currentLeft = cwIn ? Math.max(0, (Number(cw.initialBudget) || 0) - sum(cw.expenses)) : 0;
     var target = parseFloat(appData.weeklyTarget) || 0;
     var futureAmt = future * target;
     return {
@@ -735,6 +810,7 @@
       closed: closed, closedSpent: round2(closedSpent),
       cwIn: cwIn, curr: round2(curr),
       future: future, futureAmt: round2(futureAmt),
+      remaining: round2(currentLeft + futureAmt),
       totalWeeks: totalWeeks
     };
   }
@@ -891,7 +967,7 @@
         '<p class="text-10px text-slate-500">' + meta.label + ' · ' + fmtFull(p.t) + '</p></div>' +
         '<div class="text-right shrink-0"><p class="text-xs font-bold ' + cls + '">' + (d === 0 ? '—' : eurSigned(d)) + '</p>' +
         '<p class="text-10px text-slate-500">' + eur(p.balance) + '</p></div>' +
-        (meta.del ? '<button type="button" data-del-bank="' + p.id + '" class="text-slate-600 hover:text-rose-400 text-xs p-1"><i class="fa-solid fa-trash"></i></button>' : '') +
+        (meta.del ? '<button type="button" data-del-bank="' + esc(p.id) + '" class="text-slate-600 hover:text-rose-400 text-xs p-1"><i class="fa-solid fa-trash"></i></button>' : '') +
         '</div>';
     }).join('');
     var tg = byId('ledgerToggle');
@@ -908,17 +984,19 @@
     var neg = u.projected < 0;
     pl.innerHTML = 'Saldo previsto a fine mese: <strong class="' + (neg ? 'text-rose-400' : 'text-slate-200') + '">' + eur(u.projected) + '</strong>' +
       (u.items.length ? ' <span class="text-slate-500">(' + eurSigned(u.delta) + ' ancora da registrare)</span>' : '') +
+      (u.pocket > 0 ? ' <span class="text-slate-500">(-' + eur(u.pocket) + ' Pocket ancora da spendere)</span>' : '') +
       (neg ? '<br><span class="text-rose-400">Attenzione: a fine mese il conto andrebbe in rosso.</span>' : '');
     var el = byId('upcomingList');
-    if (!u.items.length) {
+    var upcoming = u.items.concat(u.later);
+    if (!upcoming.length) {
       el.innerHTML = '<p class="text-11px text-slate-500 italic">Nessun movimento in programma per questo mese.</p>';
       return;
     }
-    el.innerHTML = u.items.map(function (i) {
+    el.innerHTML = upcoming.map(function (i, index) {
       var meta = SRC[i.kind];
-      var attr = i.kind === 'fixed' ? 'data-post-fixed="' + i.id + '"' : (i.kind === 'extra' ? 'data-post-extra="' + i.id + '"' : 'data-post-salary="1"');
-      var when = i.date ? fmtDM(i.date) : 'senza data';
-      var btnLabel = i.kind === 'salary' ? 'Accredita' : 'Addebita';
+      var attr = i.kind === 'manual' ? 'data-del-scheduled="' + esc(i.id) + '" aria-label="Elimina ' + esc(i.name) + '"' : i.kind === 'fixed' ? 'data-post-fixed="' + esc(i.id) + '"' : (i.kind === 'extra' ? 'data-post-extra="' + esc(i.id) + '"' : 'data-post-salary="1"');
+      var when = index >= u.items.length ? fmtDMY(i.date) + ' · non incluso nella previsione' : (i.date ? fmtDM(i.date) : 'senza data');
+      var btnLabel = i.kind === 'manual' ? 'Elimina' : (i.kind === 'salary' ? 'Accredita' : 'Addebita');
       return '<div class="glass-card rounded-xl px-3 py-2 flex items-center gap-3 border border-slate-800">' +
         '<div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 text-xs shrink-0"><i class="fa-solid ' + meta.icon + '"></i></div>' +
         '<div class="min-w-0 flex-1"><p class="text-xs font-medium text-slate-200 truncate">' + esc(i.name) + '</p>' +
@@ -1052,11 +1130,11 @@
   }
 
   function deleteWeeklyExpense(id) {
-    var exp = appData.currentWeek.expenses.filter(function (x) { return x.id === id; })[0];
+    var exp = appData.currentWeek.expenses.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!exp) return;
     var previousBalance = appData.bankBalance;
-    appData.currentWeek.expenses = appData.currentWeek.expenses.filter(function (x) { return x.id !== id; });
-    var linked = appData.bankHistory.filter(function (e) { return e.src === 'pocket' && e.refId === id; })[0];
+    appData.currentWeek.expenses = appData.currentWeek.expenses.filter(function (x) { return String(x.id) !== String(id); });
+    var linked = appData.bankHistory.filter(function (e) { return e.src === 'pocket' && e.refId !== null && e.refId !== undefined && String(e.refId) === String(id); })[0];
     if (linked) {
       appData.bankHistory = appData.bankHistory.filter(function (e) { return e !== linked; });
       recomputeBankOn(appData);
@@ -1140,7 +1218,7 @@
         '</div>' +
         '<div class="flex items-center gap-3">' +
           '<span class="text-xs font-black text-rose-400">-' + eur(x.amount) + '</span>' +
-          '<button type="button" data-del-week="' + x.id + '" class="text-slate-500 hover:text-rose-400 text-xs p-1"><i class="fa-solid fa-xmark"></i></button>' +
+          '<button type="button" data-del-week="' + esc(x.id) + '" class="text-slate-500 hover:text-rose-400 text-xs p-1"><i class="fa-solid fa-xmark"></i></button>' +
         '</div></div>';
     }).join('');
   }
@@ -1312,8 +1390,8 @@
           '<div class="min-w-0"><p class="text-xs font-medium text-slate-300 truncate">' + esc(x.name) + '</p>' +
           '<p class="text-10px text-slate-500">' + sub + '</p></div>' +
           '<div class="flex items-center gap-2 shrink-0"><span class="text-xs font-bold text-sky-300">-' + eur(x.amount) + '</span>' +
-          '<button type="button" data-edit-fixed="' + x.id + '" class="text-slate-500 hover:text-emerald-400 text-xs"><i class="fa-solid fa-calendar-day"></i></button>' +
-          '<button type="button" data-del-fixed="' + x.id + '" class="text-slate-500 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button></div></div>';
+          '<button type="button" data-edit-fixed="' + esc(x.id) + '" class="text-slate-500 hover:text-emerald-400 text-xs"><i class="fa-solid fa-calendar-day"></i></button>' +
+          '<button type="button" data-del-fixed="' + esc(x.id) + '" class="text-slate-500 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button></div></div>';
       }).join('');
     }
 
@@ -1323,18 +1401,19 @@
     } else {
       extraEl.innerHTML = appData.extraExpenses.map(function (x) {
         var d = x.date ? fromIso(x.date) : null;
-        var sub = (d ? fmtDMY(d) : 'senza data') + (x.posted ? ' · ✓ addebitata' : '');
+        var sub = (d ? fmtDMY(d) : 'senza data') + (x.posted ? ' · ✓ addebitata' : '') +
+          (extraExpenseMonth(x) === key ? '' : ' · non conteggiata questo mese');
         return '<div class="glass-card rounded-xl px-3 py-2 flex items-center justify-between border border-slate-800">' +
           '<div class="min-w-0"><p class="text-xs font-medium text-amber-200 truncate">' + esc(x.name) + '</p>' +
           '<p class="text-10px text-slate-500">' + sub + '</p></div>' +
           '<div class="flex items-center gap-2 shrink-0"><span class="text-xs font-bold text-rose-400">-' + eur(x.amount) + '</span>' +
-          '<button type="button" data-del-extra="' + x.id + '" class="text-slate-500 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button></div></div>';
+          '<button type="button" data-del-extra="' + esc(x.id) + '" class="text-slate-500 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button></div></div>';
       }).join('');
     }
 
     var income = parseFloat(appData.monthlyIncome) || 0;
     var fixed = sum(appData.fixedExpenses);
-    var extra = sum(appData.extraExpenses);
+    var extra = sum(extraExpensesOfMonth());
     var f = monthlyPocketForecast();
     var pocket = f.total;
     var net = income - fixed - pocket - extra;
@@ -1381,7 +1460,7 @@
   }
 
   function editFixedDay(id) {
-    var f = appData.fixedExpenses.filter(function (x) { return x.id === id; })[0];
+    var f = appData.fixedExpenses.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!f) return;
     var dayRaw = prompt('Giorno del mese di addebito per "' + f.name + '" (1-31).\nVuoto = nessuna data.', f.day || '');
     if (dayRaw === null) return;
@@ -1389,6 +1468,7 @@
     if (day === false) { alert('Giorno non valido: inserisci un numero da 1 a 31, oppure lascia vuoto.'); return; }
     var now = new Date(), key = ymKey(now);
     f.day = day;
+    if (day) f.since = key; /* i mesi precedenti non vanno mai addebitati a posteriori */
     if (day && f.posted.indexOf(key) < 0 && dueDate(now.getFullYear(), now.getMonth(), day).getTime() <= startOfDay(now).getTime()) {
       if (!confirm('Il giorno ' + day + ' è già passato: addebitarla anche per questo mese?\n\nOK = sì\nAnnulla = no, parte dal mese prossimo')) {
         f.posted.push(key);
@@ -1415,16 +1495,31 @@
   function setSalaryDay(raw) {
     var day = parseDay(raw);
     if (day === false) { alert('Giorno non valido: inserisci un numero da 1 a 31, oppure lascia vuoto.'); renderAll(); return; }
-    var now = new Date(), key = ymKey(now);
+    var now = new Date();
     appData.salaryDay = day;
-    if (day) {
-      appData.salarySince = key;
+    startSalaryFromThisMonth(now);
+    processRecurring();
+    saveData();
+  }
+
+  /* L'accredito automatico parte dal mese in corso: nessun arretrato dei mesi precedenti. */
+  function startSalaryFromThisMonth(now) {
+    var day = appData.salaryDay, key = ymKey(now);
+    if (!day) return;
+    appData.salarySince = key;
+    if ((parseFloat(appData.monthlyIncome) || 0) > 0) {
       if (appData.salaryPosted.indexOf(key) < 0 && dueDate(now.getFullYear(), now.getMonth(), day).getTime() <= startOfDay(now).getTime()) {
         if (!confirm('Il giorno ' + day + ' è già passato: accreditare lo stipendio anche per questo mese?\n\nOK = sì, accredita ora\nAnnulla = no, parte dal mese prossimo')) {
           appData.salaryPosted.push(key);
         }
       }
     }
+  }
+
+  function setMonthlyIncome(raw) {
+    var previous = parseFloat(appData.monthlyIncome) || 0;
+    appData.monthlyIncome = parseNum(raw) || 0;
+    if (previous <= 0 && appData.monthlyIncome > 0) startSalaryFromThisMonth(new Date());
     processRecurring();
     saveData();
   }
@@ -1812,7 +1907,7 @@
       candidate.goals.forEach(normalizeGoal);
       normalizeAchievementState(candidate.achievementState);
       newlyUnlocked = evaluateAchievements(candidate);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(candidate));
+      writeStorage(candidate);
     } catch (error) {
       setGoalStatus(failureMessage || 'Modifica non salvata. Controlla i dati e lo spazio disponibile sul dispositivo.', true);
       return false;
@@ -2308,6 +2403,7 @@
     return appData.bankHistory.length > 1 || appData.historicalWeeks.length > 0 ||
       appData.fixedExpenses.length > 0 || appData.extraExpenses.length > 0 ||
       appData.currentWeek.expenses.length > 0 || appData.goals.length > 0 ||
+      appData.scheduledMovements.length > 0 ||
       (parseFloat(appData.monthlyIncome) || 0) > 0;
   }
 
@@ -2401,6 +2497,15 @@
         throw new Error('Lo stato di addebito di una spesa extra non è valido.');
       }
     });
+
+    if (data.scheduledMovements !== undefined && data.scheduledMovements !== null &&
+        (!Array.isArray(data.scheduledMovements) || !data.scheduledMovements.every(function (m) {
+          return isRecord(m) && typeof m.name === 'string' && typeof m.amount === 'number' && isFinite(m.amount) &&
+            typeof m.date === 'string' && m.date !== '' && validIsoDate(m.date) &&
+            (m.id === undefined || typeof m.id === 'string' || typeof m.id === 'number');
+        }))) {
+      throw new Error('I movimenti programmati non sono validi.');
+    }
 
     (data.historicalWeeks || []).forEach(function (week) {
       ['budget', 'spent', 'leftover'].forEach(function (key) {
@@ -2530,12 +2635,14 @@
     var previousData = appData;
     appData = data;
     try {
+      rolloverPocketWeek();
       processRecurring();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
     } catch (err) {
       appData = previousData;
       throw new Error('Importazione non completata: impossibile salvare i dati su questo dispositivo.');
     }
+    unlockStorage();
     renderAll();
   }
 
@@ -2599,6 +2706,11 @@
   }
 
   function exportDataJSON() {
+    if (storageLocked) {
+      if (unreadableRawData) downloadBlob(unreadableRawData, 'application/json', 'dati_originali_' + backupFileName('json'));
+      else alert('Non ci sono dati leggibili da esportare.');
+      return;
+    }
     var p = backupPayload();
     downloadBlob(p.json, 'application/json', backupFileName('json'));
     appData.achievementState.jsonExportedAt = p.data.lastBackup;
@@ -2606,6 +2718,7 @@
   }
 
   function shareBackup() {
+    if (storageLocked) { exportDataJSON(); return Promise.resolve(); }
     var p = backupPayload();
     var name = backupFileName('json');
     var types = ['application/json', 'text/plain'];
@@ -2658,6 +2771,7 @@
     });
     appData.fixedExpenses.forEach(function (x) { rows.push(['Spesa fissa mensile', x.day ? 'giorno ' + x.day : '', x.name, '', csvNum(-x.amount), '']); });
     appData.extraExpenses.forEach(function (x) { rows.push(['Spesa extra mensile', x.date || '', x.name, '', csvNum(-x.amount), '']); });
+    appData.scheduledMovements.forEach(function (m) { rows.push(['Movimento programmato', m.date, m.name, '', csvNum(m.amount), '']); });
     rows.push(['Impostazione', appData.salaryDay ? 'giorno ' + appData.salaryDay : '', 'Stipendio netto mensile', '', csvNum(appData.monthlyIncome), '']);
     rows.push(['Impostazione', '', 'Pocket money settimanale', '', csvNum(appData.weeklyTarget), '']);
     rows.push(['Impostazione', '', 'Risparmi accumulati', '', csvNum(appData.accumulatedSavingsFromLeftovers), '']);
@@ -2846,6 +2960,7 @@
   function confirmFullReset() {
     if (confirm('Cancellare TUTTI i dati (saldo, spese, storico) e ripartire da zero?\n\nConsiglio: fai prima un backup.')) {
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      unlockStorage();
       appData = makeDefault();
       saveData();
       switchTab('pocket');
@@ -2856,7 +2971,7 @@
     var newlyUnlocked = evaluateAchievements();
     if (newlyUnlocked.length) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        writeStorage(appData);
       } catch (e) {
         if (byId('goalsStatus')) setGoalStatus('Un traguardo è stato rilevato, ma non è stato possibile salvarlo localmente. Libera spazio ed esporta un backup.', true);
       }
@@ -2997,7 +3112,7 @@
       }
     });
     initServiceWorker();
-    byId('monthlyIncomeInput').addEventListener('change', function () { appData.monthlyIncome = parseNum(this.value) || 0; processRecurring(); saveData(); });
+    byId('monthlyIncomeInput').addEventListener('change', function () { setMonthlyIncome(this.value); });
     byId('salaryDayInput').addEventListener('change', function () { setSalaryDay(this.value); });
     byId('bankBalanceInput').addEventListener('change', function () {
       var v = parseNum(this.value);
@@ -3018,26 +3133,28 @@
       } else if (btn.hasAttribute('data-reset-week-filters')) {
         resetWeeklyExpenseFilters();
       } else if (btn.hasAttribute('data-del-week')) {
-        deleteWeeklyExpense(Number(btn.getAttribute('data-del-week')));
+        deleteWeeklyExpense(btn.getAttribute('data-del-week'));
       } else if (btn.hasAttribute('data-edit-week')) {
         editClosedWeek(Number(btn.getAttribute('data-edit-week')));
       } else if (btn.hasAttribute('data-del-bank')) {
         deleteBankEntry(btn.getAttribute('data-del-bank'));
+      } else if (btn.hasAttribute('data-del-scheduled')) {
+        deleteScheduledMovement(btn.getAttribute('data-del-scheduled'));
       } else if (btn.hasAttribute('data-post-fixed')) {
-        postFixedNow(Number(btn.getAttribute('data-post-fixed')));
+        postFixedNow(btn.getAttribute('data-post-fixed'));
       } else if (btn.hasAttribute('data-post-extra')) {
-        postExtraNow(Number(btn.getAttribute('data-post-extra')));
+        postExtraNow(btn.getAttribute('data-post-extra'));
       } else if (btn.hasAttribute('data-post-salary')) {
         postSalaryNow();
       } else if (btn.hasAttribute('data-edit-fixed')) {
-        editFixedDay(Number(btn.getAttribute('data-edit-fixed')));
+        editFixedDay(btn.getAttribute('data-edit-fixed'));
       } else if (btn.hasAttribute('data-del-fixed')) {
-        id = Number(btn.getAttribute('data-del-fixed'));
-        appData.fixedExpenses = appData.fixedExpenses.filter(function (x) { return x.id !== id; });
+        id = btn.getAttribute('data-del-fixed');
+        appData.fixedExpenses = appData.fixedExpenses.filter(function (x) { return String(x.id) !== String(id); });
         saveData();
       } else if (btn.hasAttribute('data-del-extra')) {
-        id = Number(btn.getAttribute('data-del-extra'));
-        appData.extraExpenses = appData.extraExpenses.filter(function (x) { return x.id !== id; });
+        id = btn.getAttribute('data-del-extra');
+        appData.extraExpenses = appData.extraExpenses.filter(function (x) { return String(x.id) !== String(id); });
         saveData();
       }
     });
@@ -3107,6 +3224,12 @@
     },
 
     recordAchievementEvent: recordAchievementEvent,
+
+    markBackup: markBackup,
+
+    isStorageLocked: function () {
+      return storageLocked;
+    },
 
     hasData: function () {
       return hasUserData();
