@@ -2,7 +2,7 @@
   'use strict';
 
   var STORAGE_KEY = 'userbudgetpwadata';
-  var TABS = ['pocket', 'monthly', 'trends', 'goals', 'condo', 'archive'];
+  var TABS = ['today', 'month', 'account', 'savings'];
   var MOBILE_SWIPE_MAX = 639;
   var hasInitializedTab = false;
   var activeTabTransitionCleanup = null;
@@ -13,7 +13,8 @@
   var NAV_ON  = 'nav-btn active flex flex-col items-center py-1.5 px-2 rounded-xl text-emerald-400 transition';
   var NAV_OFF = 'nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl text-slate-400 hover:text-slate-200 transition';
   var MAX_BANK_POINTS = 800;
-  var LEDGER_PAGE = 30;
+  var LEDGER_PAGE = 10;
+  var EXPENSE_FILTER_MIN = 8;
   var BACKUP_REMIND_DAYS = 7;
   var MONTHS = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
   var DEFAULT_WEEKLY_TARGET = 0;
@@ -25,57 +26,6 @@
   ];
   var GOAL_MAX_COUNT = 100;
   var GOAL_HISTORY_MAX = 500;
-  var ACHIEVEMENTS = [
-    ['first-goal', 'Primo passo', 'Hai creato il tuo primo obiettivo.', 'Obiettivi e risparmio', 'fa-bullseye'],
-    ['first-deposit', 'Moneta dopo moneta', 'Hai registrato il primo versamento.', 'Obiettivi e risparmio', 'fa-coins'],
-    ['goal-halfway', 'A metà strada', 'Un obiettivo ha raggiunto almeno il 50%.', 'Obiettivi e risparmio', 'fa-road'],
-    ['goal-near', 'Quasi lì', 'Un obiettivo ha raggiunto almeno il 90%.', 'Obiettivi e risparmio', 'fa-flag-checkered'],
-    ['goal-complete', 'Traguardo centrato', 'Hai completato il primo obiettivo.', 'Obiettivi e risparmio', 'fa-check'],
-    ['three-goals-complete', 'Collezionista di traguardi', 'Hai completato tre obiettivi.', 'Obiettivi e risparmio', 'fa-medal'],
-    ['three-active-goals', 'Piano chiaro', 'Hai tre obiettivi attivi insieme.', 'Obiettivi e risparmio', 'fa-list-check'],
-    ['long-term-goal', 'Visione a lungo termine', 'Hai pianificato un obiettivo con almeno un anno di anticipo.', 'Obiettivi e risparmio', 'fa-calendar-days'],
-    ['goal-sprint', 'Partenza sprint', 'Un obiettivo ha raggiunto il 25% nella prima settimana.', 'Obiettivi e risparmio', 'fa-gauge-high'],
-    ['goal-patience', 'Pazienza premiata', 'Un obiettivo è attivo da almeno 90 giorni.', 'Obiettivi e risparmio', 'fa-hourglass-half'],
-    ['saved-500', 'Fondo solido', 'Gli importi accantonati hanno raggiunto 500 €.', 'Obiettivi e risparmio', 'fa-piggy-bank'],
-    ['saved-1000', 'Cassaforte', 'Gli importi accantonati hanno raggiunto 1.000 €.', 'Obiettivi e risparmio', 'fa-vault'],
-    ['goal-rebalance', 'Riequilibrio', 'Hai ricostituito il massimo storico dopo un prelievo.', 'Obiettivi e risparmio', 'fa-scale-balanced'],
-    ['goal-no-deadline-complete', 'Obiettivo libero', 'Hai completato un obiettivo senza scadenza.', 'Obiettivi e risparmio', 'fa-infinity'],
-    ['first-positive-week', 'Primo avanzo', 'Hai chiuso una settimana con avanzo positivo.', 'Pocket e costanza', 'fa-arrow-trend-up'],
-    ['first-balanced-week', 'Settimana in equilibrio', 'Hai chiuso una settimana senza sforare.', 'Pocket e costanza', 'fa-scale-balanced'],
-    ['four-balanced-weeks', 'Ritmo costante', 'Quattro settimane chiuse senza sforare.', 'Pocket e costanza', 'fa-calendar-check'],
-    ['four-nonnegative-weeks', 'Mese ordinato', 'Quattro settimane consecutive con avanzo non negativo.', 'Pocket e costanza', 'fa-calendar-days'],
-    ['three-positive-weeks', 'Custode del fondo', 'Tre settimane chiuse con avanzo positivo.', 'Pocket e costanza', 'fa-shield-halved'],
-    ['category-limit-set', 'Sotto controllo', 'Hai configurato almeno un limite per categoria.', 'Pocket e costanza', 'fa-sliders'],
-    ['limits-respected', 'Conti in ordine', 'Una settimana chiusa entro tutti i limiti impostati.', 'Pocket e costanza', 'fa-list-check'],
-    ['recovery-week', 'Recupero intelligente', 'Una settimana senza sforare dopo una settimana in rosso.', 'Pocket e costanza', 'fa-arrow-rotate-right'],
-    ['ten-pocket-expenses', 'Registro impeccabile', 'Hai registrato almeno dieci spese Pocket.', 'Pocket e costanza', 'fa-receipt'],
-    ['three-pocket-categories', 'Variazione consapevole', 'Hai usato tre categorie Pocket tra quelle ancora documentate.', 'Pocket e costanza', 'fa-tags'],
-    ['flexible-budget', 'Budget flessibile', 'Hai aggiornato il target e poi chiuso una settimana.', 'Pocket e costanza', 'fa-sliders'],
-    ['first-week-cycle', 'Primo ciclo', 'Hai completato un reset settimanale.', 'Pocket e costanza', 'fa-arrows-rotate'],
-    ['monthly-plan', 'Primo piano mensile', 'Hai impostato stipendio e almeno una spesa fissa.', 'Pianificazione e consapevolezza', 'fa-file-invoice-dollar'],
-    ['calendar-complete', 'Agenda completa', 'Hai programmato almeno tre addebiti fissi o extra con data.', 'Pianificazione e consapevolezza', 'fa-calendar-check'],
-    ['trends-visited', 'Visione d’insieme', 'Hai consultato Andamento spese.', 'Pianificazione e consapevolezza', 'fa-chart-column'],
-    ['three-trend-types', 'Esploratore dei dati', 'Hai consultato tre tipologie nell’Andamento.', 'Pianificazione e consapevolezza', 'fa-filter'],
-    ['pocket-filter-used', 'Occhio al dettaglio', 'Hai usato una ricerca o un filtro Pocket.', 'Pianificazione e consapevolezza', 'fa-magnifying-glass'],
-    ['previous-month-viewed', 'Mese confrontato', 'Hai selezionato un mese precedente nell’Andamento.', 'Pianificazione e consapevolezza', 'fa-calendar-arrow-down'],
-    ['all-spending-types', 'Tutto sotto controllo', 'Sono presenti dati Pocket, fissi ed extra.', 'Pianificazione e consapevolezza', 'fa-table-cells-large'],
-    ['two-spending-months', 'Primo bilancio', 'Esistono uscite effettive in almeno due mesi.', 'Pianificazione e consapevolezza', 'fa-chart-line'],
-    ['week-corrected', 'Capo contabile', 'Hai corretto una settimana archiviata.', 'Pianificazione e consapevolezza', 'fa-pen-to-square'],
-    ['balance-aligned', 'Conto allineato', 'Hai registrato una correzione del saldo.', 'Pianificazione e consapevolezza', 'fa-scale-balanced'],
-    ['pocket-filters-reset', 'Vista pulita', 'Hai applicato e poi azzerato i filtri Pocket.', 'Pianificazione e consapevolezza', 'fa-broom'],
-    ['first-backup', 'Archivista affidabile', 'Hai eseguito il primo backup.', 'Cura dati e PWA', 'fa-box-archive'],
-    ['three-backup-days', 'Doppia copia', 'Hai eseguito backup in tre giorni diversi.', 'Cura dati e PWA', 'fa-copy'],
-    ['json-exported', 'Salvagente', 'Hai esportato un backup JSON.', 'Cura dati e PWA', 'fa-file-arrow-down'],
-    ['valid-import', 'Nuovo inizio sicuro', 'Hai importato un backup valido.', 'Cura dati e PWA', 'fa-file-import'],
-    ['drive-backup', 'Cloud personale', 'Hai completato un backup su Google Drive.', 'Cura dati e PWA', 'fa-cloud-arrow-up'],
-    ['backup-after-week', 'Continuità', 'Hai eseguito un backup dopo aver chiuso una settimana.', 'Cura dati e PWA', 'fa-calendar-plus'],
-    ['recent-backup', 'Dati protetti', 'Hai un backup degli ultimi sette giorni.', 'Cura dati e PWA', 'fa-shield'],
-    ['goal-data-imported', 'Trasloco riuscito', 'Hai importato più volte un backup con obiettivi.', 'Cura dati e PWA', 'fa-truck-fast'],
-    ['offline-ready', 'Offline pronto', 'Il service worker è attivo in questo browser.', 'Cura dati e PWA', 'fa-wifi'],
-    ['pwa-updated', 'Primo aggiornamento', 'Hai scelto di installare un aggiornamento PWA.', 'Cura dati e PWA', 'fa-rotate']
-  ].map(function (entry) {
-    return { id: entry[0], title: entry[1], description: entry[2], family: entry[3], icon: entry[4] };
-  });
   var SRC = {
     opening: { label: 'Saldo iniziale', icon: 'fa-flag', del: false },
     pocket:  { label: 'Pocket', icon: 'fa-coins', del: false },
@@ -98,10 +48,10 @@
   var editingGoalId = null;
   var goalOperation = null;
   var goalOperationId = null;
-  var goalModalOpen = null;
-  var achievementFilter = 'all';
   var goalStatusFilter = 'all';
-  var pendingAchievementAnnouncements = [];
+  var plannedKind = null;
+  var plannedId = null;
+  var simpleModalReturnFocus = null;
   var dataLoadWarning = null;
   /* true quando i dati salvati non sono leggibili: finché resta attivo non si scrive nulla sul dispositivo */
   var storageLocked = false;
@@ -357,8 +307,7 @@
       return state.trendTypes.indexOf(type) === index;
     })) throw new Error('Lo stato dei traguardi contiene dati non validi.');
     Object.keys(state.unlocked).forEach(function (id) {
-      if (!ACHIEVEMENTS.some(function (item) { return item.id === id; }) ||
-          typeof state.unlocked[id] !== 'number' || !isFinite(state.unlocked[id])) {
+      if (typeof state.unlocked[id] !== 'number' || !isFinite(state.unlocked[id])) {
         throw new Error('La data di sblocco di un traguardo non è valida.');
       }
     });
@@ -441,7 +390,7 @@
     var nowKey = ymKey(new Date());
     for (var k in base) { if (k !== 'bankHistory' && (d[k] === undefined || d[k] === null) && k !== 'salaryDay' && k !== 'lastBackup') d[k] = base[k]; }
     if (!d.categoryLimits || typeof d.categoryLimits !== 'object' || Array.isArray(d.categoryLimits)) d.categoryLimits = {};
-    if (d.salaryDay === undefined) d.salaryDay = null;
+    d.salaryDay = null; /* lo stipendio si inserisce a mano: il giorno dei vecchi backup non si usa più */
     if (d.lastBackup === undefined) d.lastBackup = null;
     if (!d.currentWeek || typeof d.currentWeek !== 'object') d.currentWeek = base.currentWeek;
     if (!Array.isArray(d.currentWeek.expenses)) d.currentWeek.expenses = [];
@@ -487,7 +436,7 @@
       storageLocked = true;
       unreadableRawData = raw;
       dataLoadWarning = 'I dati salvati su questo dispositivo non sono leggibili. Non sono stati sovrascritti: finché non importi un backup valido o scegli “Azzera tutto”, le modifiche non vengono salvate.' +
-        (raw ? ' Con “Scarica JSON” nella scheda Archivio puoi conservare una copia dei dati originali.' : '');
+        (raw ? ' Con “Scarica JSON” nelle Impostazioni puoi conservare una copia dei dati originali.' : '');
       console.error('Impossibile normalizzare i dati locali.', e);
       return makeDefault();
     }
@@ -578,12 +527,6 @@
     saveData();
   }
 
-  function resetBankHistory() {
-    appData.bankChartReset = { at: Date.now(), balance: appData.bankBalance, movements: [] };
-    saveData();
-    return true;
-  }
-
   function addBankMovement(sign) {
     var amount = parseNum(prompt(sign > 0 ? 'Importo entrata (€):' : 'Importo uscita (€):'));
     if (isNaN(amount) || amount <= 0) return;
@@ -620,16 +563,17 @@
     var e = appData.bankHistory.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!e) return;
     var meta = SRC[e.src] || SRC.manual;
-    if (!meta.del) { alert('Questo movimento non si elimina da qui. Per le spese pocket usa la scheda Pocket; per sistemare il saldo usa la correzione.'); return; }
+    if (!meta.del) { alert('Questo movimento non si elimina da qui. Per le spese pocket usa la scheda Oggi; per sistemare il saldo usa la correzione.'); return; }
     if (!confirm('Eliminare il movimento "' + e.note + '" (' + eurSigned(e.delta) + ')?')) return;
     var previousBalance = appData.bankBalance;
     appData.bankHistory = appData.bankHistory.filter(function (x) { return String(x.id) !== String(id); });
     recomputeBankOn(appData);
     syncBankChartAfterDelete(e.id, previousBalance);
+    if (e.src === 'salary') forgetSalaryEntry(e);
     saveData();
   }
 
-  /* ---------- addebiti ricorrenti (spese fisse, stipendio, extra) ---------- */
+  /* ---------- addebiti automatici (spese fisse, extra, movimenti programmati) ---------- */
   function monthsBetween(sinceKey, now) {
     var m = String(sinceKey || '').match(/^(\d{4})-(\d{2})$/);
     var y = m ? Number(m[1]) : now.getFullYear();
@@ -660,20 +604,6 @@
         }
       });
     });
-
-    var inc = parseFloat(appData.monthlyIncome) || 0;
-    if (appData.salaryDay && inc > 0) {
-      monthsBetween(appData.salarySince, now).forEach(function (ym) {
-        var key = ym[0] + '-' + ('0' + (ym[1] + 1)).slice(-2);
-        if (appData.salaryPosted.indexOf(key) >= 0) return;
-        var due = dueDate(ym[0], ym[1], appData.salaryDay);
-        if (due.getTime() <= today) {
-          var t = Math.min(new Date(due.getFullYear(), due.getMonth(), due.getDate(), 12, 0).getTime(), nowT);
-          pushBank(inc, 'Stipendio', { src: 'salary', t: t });
-          appData.salaryPosted.push(key); changed = true;
-        }
-      });
-    }
 
     appData.extraExpenses.forEach(function (x) {
       if (x.posted || !x.date) return;
@@ -728,13 +658,35 @@
     x.postedAt = Date.now();
     saveData();
   }
-  function postSalaryNow() {
-    var inc = parseFloat(appData.monthlyIncome) || 0;
+  /* ---------- stipendio: si inserisce a mano, l'ultimo importo fa da stima per i mesi senza stipendio ---------- */
+  function salaryEntriesOfMonth(key) {
+    return appData.bankHistory.filter(function (e) {
+      return e.src === 'salary' && Number(e.delta) > 0 && monthKeyFromTimestamp(e.t) === key;
+    });
+  }
+  function salaryOfMonth(now) {
+    var key = ymKey(now || new Date());
+    var received = round2(salaryEntriesOfMonth(key).reduce(function (total, e) { return total + e.delta; }, 0));
+    var last = parseFloat(appData.monthlyIncome) || 0;
+    var done = received > 0 || appData.salaryPosted.indexOf(key) >= 0;
+    return { received: received, last: last, done: done, amount: received > 0 ? received : last };
+  }
+  function enterSalary(amount, addToBalance) {
     var key = ymKey(new Date());
-    if (inc <= 0 || appData.salaryPosted.indexOf(key) >= 0) return;
-    pushBank(inc, 'Stipendio', { src: 'salary' });
-    appData.salaryPosted.push(key);
+    amount = round2(amount);
+    /* un secondo importo nello stesso mese (es. tredicesima) si somma, ma non diventa la stima dei mesi dopo */
+    if (!addToBalance || !salaryEntriesOfMonth(key).length) appData.monthlyIncome = amount;
+    if (addToBalance) pushBank(amount, 'Stipendio', { src: 'salary' });
+    if (appData.salaryPosted.indexOf(key) < 0) appData.salaryPosted.push(key);
     saveData();
+  }
+  function forgetSalaryEntry(entry) {
+    var key = monthKeyFromTimestamp(entry.t);
+    if (!salaryEntriesOfMonth(key).length) {
+      appData.salaryPosted = appData.salaryPosted.filter(function (k) { return k !== key; });
+    }
+    var left = appData.bankHistory.filter(function (e) { return e.src === 'salary' && Number(e.delta) > 0; });
+    if (left.length && round2(entry.delta) === round2(appData.monthlyIncome)) appData.monthlyIncome = left[left.length - 1].delta;
   }
 
   function computeUpcoming(now) {
@@ -746,10 +698,9 @@
       if (due && due.getTime() <= today) return;
       items.push({ kind: 'fixed', id: f.id, name: f.name, amount: -f.amount, date: due });
     });
-    var inc = parseFloat(appData.monthlyIncome) || 0;
-    if (inc > 0 && appData.salaryPosted.indexOf(key) < 0) {
-      var sd = appData.salaryDay ? dueDate(now.getFullYear(), now.getMonth(), appData.salaryDay) : null;
-      if (!(sd && sd.getTime() <= today)) items.push({ kind: 'salary', id: 'salary', name: 'Stipendio', amount: inc, date: sd });
+    var salary = salaryOfMonth(now);
+    if (!salary.done && salary.last > 0) {
+      items.push({ kind: 'salary', id: 'salary', name: 'Stipendio (stima)', amount: salary.last, date: null });
     }
     appData.extraExpenses.forEach(function (x) {
       if (x.posted) return;
@@ -775,6 +726,42 @@
       items: items, later: later, pocket: pocket, delta: round2(delta),
       projected: round2((parseFloat(appData.bankBalance) || 0) + delta - pocket)
     };
+  }
+
+  /* Spese fisse del mese: quanto è stato davvero addebitato, più quelle ancora da addebitare. */
+  function fixedExpensesOfMonth(now) {
+    var key = ymKey(now || new Date()), charged = {};
+    var total = appData.bankHistory.reduce(function (sumSoFar, e) {
+      if (e.src !== 'fixed' || monthKeyFromTimestamp(e.t) !== key) return sumSoFar;
+      charged[String(e.refId)] = true;
+      return sumSoFar - e.delta;
+    }, 0);
+    return round2(appData.fixedExpenses.reduce(function (sumSoFar, f) {
+      return charged[String(f.id)] ? sumSoFar : sumSoFar + (Number(f.amount) || 0);
+    }, total));
+  }
+
+  /* Saldo stimato a fine mese: il mese in corso e i due successivi, con l'ultimo stipendio inserito. */
+  function accountForecast(now) {
+    now = now || new Date();
+    var balance = parseFloat(appData.bankBalance) || 0;
+    var projected = computeUpcoming(now).projected;
+    var months = [{ key: ymKey(now), balance: projected, change: round2(projected - balance) }];
+    var target = parseFloat(appData.weeklyTarget) || 0;
+    var week = appData.currentWeek, weekEnd = parseItDate(week.endDate);
+    for (var i = 1; i <= 2; i++) {
+      var month = new Date(now.getFullYear(), now.getMonth() + i, 1), key = ymKey(month);
+      var pocket = sundaysInMonth(month.getFullYear(), month.getMonth()) * target;
+      if (weekEnd && ymKey(weekEnd) === key) {
+        pocket += Math.max(0, (Number(week.initialBudget) || 0) - sum(week.expenses)) - target;
+      }
+      var extra = sum(appData.extraExpenses.filter(function (x) { return !x.posted && x.date && x.date.slice(0, 7) === key; }));
+      var scheduled = sum(appData.scheduledMovements.filter(function (m) { return m.date.slice(0, 7) === key; }));
+      var change = round2((parseFloat(appData.monthlyIncome) || 0) - sum(appData.fixedExpenses) - pocket - extra + scheduled);
+      projected = round2(projected + change);
+      months.push({ key: key, balance: projected, change: change });
+    }
+    return months;
   }
 
   /* ---------- pocket mensile ---------- */
@@ -994,9 +981,9 @@
     }
     el.innerHTML = upcoming.map(function (i, index) {
       var meta = SRC[i.kind];
-      var attr = i.kind === 'manual' ? 'data-del-scheduled="' + esc(i.id) + '" aria-label="Elimina ' + esc(i.name) + '"' : i.kind === 'fixed' ? 'data-post-fixed="' + esc(i.id) + '"' : (i.kind === 'extra' ? 'data-post-extra="' + esc(i.id) + '"' : 'data-post-salary="1"');
-      var when = index >= u.items.length ? fmtDMY(i.date) + ' · non incluso nella previsione' : (i.date ? fmtDM(i.date) : 'senza data');
-      var btnLabel = i.kind === 'manual' ? 'Elimina' : (i.kind === 'salary' ? 'Accredita' : 'Addebita');
+      var attr = i.kind === 'manual' ? 'data-del-scheduled="' + esc(i.id) + '" aria-label="Elimina ' + esc(i.name) + '"' : i.kind === 'fixed' ? 'data-post-fixed="' + esc(i.id) + '"' : (i.kind === 'extra' ? 'data-post-extra="' + esc(i.id) + '"' : 'data-enter-salary');
+      var when = index >= u.items.length ? fmtDMY(i.date) + ' · non incluso nella previsione' : (i.date ? fmtDM(i.date) : (i.kind === 'salary' ? 'non ancora inserito' : 'senza data'));
+      var btnLabel = i.kind === 'manual' ? 'Elimina' : (i.kind === 'salary' ? 'Inserisci' : 'Addebita');
       return '<div class="glass-card rounded-xl px-3 py-2 flex items-center gap-3 border border-slate-800">' +
         '<div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 text-xs shrink-0"><i class="fa-solid ' + meta.icon + '"></i></div>' +
         '<div class="min-w-0 flex-1"><p class="text-xs font-medium text-slate-200 truncate">' + esc(i.name) + '</p>' +
@@ -1006,7 +993,7 @@
     }).join('');
   }
 
-  function renderCondoTab() {
+  function renderAccountTab() {
     var inp = byId('bankBalanceInput');
     if (document.activeElement !== inp) inp.value = round2(appData.bankBalance);
     renderUpcoming();
@@ -1016,9 +1003,9 @@
 
   function switchTab(tabId, swipeDirection) {
     var previousTabId = getActiveTabId();
-    if (tabId === 'account') tabId = 'condo';
     var navButtons = document.querySelectorAll('[data-tab]');
-    if (TABS.indexOf(tabId) < 0 || !byId('tab-' + tabId)) tabId = 'pocket';
+    var views = TABS.concat('settings');
+    if (views.indexOf(tabId) < 0 || !byId('tab-' + tabId)) tabId = TABS[0];
     var shouldAnimate = hasInitializedTab && previousTabId !== tabId &&
       window.matchMedia &&
       window.matchMedia('(max-width: ' + MOBILE_SWIPE_MAX + 'px)').matches &&
@@ -1028,14 +1015,14 @@
         activeTabTransitionCleanup();
         activeTabTransitionCleanup = null;
       }
-      TABS.forEach(function (id) {
+      views.forEach(function (id) {
         var tab = byId('tab-' + id);
         if (tab) {
           tab.classList.remove('tab-enter', 'tab-enter--from-right', 'tab-enter--from-left', 'tab-enter--neutral');
         }
       });
     }
-    TABS.forEach(function (id) {
+    views.forEach(function (id) {
       var t = byId('tab-' + id);
       if (t) t.classList.add('hidden');
     });
@@ -1075,13 +1062,6 @@
     }
     hasInitializedTab = true;
     try { sessionStorage.setItem('activeTab', tabId); } catch (e) {}
-    if (tabId === 'trends') {
-      var newTrendVisit = !appData.achievementState.trendVisitedAt;
-      var newTrendType = appData.achievementState.trendTypes.indexOf(spendingTrendType) < 0;
-      if (newTrendVisit) appData.achievementState.trendVisitedAt = Date.now();
-      if (newTrendType && appData.achievementState.trendTypes.length < 4) appData.achievementState.trendTypes.push(spendingTrendType);
-      if (newTrendVisit || newTrendType) saveData();
-    }
     window.scrollTo(0, 0);
   }
 
@@ -1179,7 +1159,18 @@
     byId('pocketInitial').textContent = eur(w.initialBudget);
     renderCategoryLimits();
 
+    var now = new Date();
+    byId('closeWeekBtn').classList.toggle('hidden', now.getDay() !== 0 || w.startDate !== thisWeekRange(now)[0]);
+    var savings = monthSummary(now).net, projected = computeUpcoming(now).projected;
+    showAmount('todaySavings', savings);
+    showAmount('todayProjected', projected);
     renderWeeklyTransactions();
+  }
+
+  function showAmount(id, value) {
+    var el = byId(id);
+    el.textContent = eur(value);
+    el.className = value >= 0 ? 'text-emerald-400' : 'text-rose-400';
   }
 
   function renderWeeklyTransactions() {
@@ -1188,6 +1179,7 @@
     var search = weeklyExpenseSearch.trim().toLocaleLowerCase('it');
     var hasFilters = !!search || weeklyExpenseCategory !== 'all';
     byId('resetWeeklyExpenseFiltersBtn').classList.toggle('hidden', !hasFilters);
+    byId('weeklyExpenseFilters').classList.toggle('hidden', expenses.length < EXPENSE_FILTER_MIN && !hasFilters);
     if (!expenses.length) {
       byId('expenseCount').textContent = '0 transazioni';
       list.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Nessuna spesa registrata in questa settimana.</p>';
@@ -1224,10 +1216,6 @@
   }
 
   function resetWeeklyExpenseFilters() {
-    if (appData.achievementState.pocketFilterApplied && !appData.achievementState.pocketFilterReset) {
-      appData.achievementState.pocketFilterReset = true;
-      saveData();
-    }
     weeklyExpenseSearch = '';
     weeklyExpenseCategory = 'all';
     byId('weeklyExpenseSearch').value = '';
@@ -1240,8 +1228,9 @@
     var active = CATEGORIES.filter(function (category) {
       return Number(appData.categoryLimits[category]) > 0;
     });
+    byId('categoryLimitsCard').classList.toggle('hidden', !active.length);
     if (!active.length) {
-      el.innerHTML = '<p class="text-11px text-slate-500">Imposta un limite facoltativo per monitorare le spese della settimana.</p>';
+      el.innerHTML = '';
       return;
     }
     el.innerHTML = active.map(function (category) {
@@ -1342,42 +1331,15 @@
     }
   }
 
-  function renderDonut(income, fixed, pocket, extra, net) {
-    var svg = byId('donutSvg'), legend = byId('donutLegend');
-    var segs = [
-      { label: 'Spese fisse', val: fixed, color: 'var(--chart-fixed)' },
-      { label: 'Pocket money', val: Math.max(0, pocket), color: 'var(--chart-pocket)' },
-      { label: 'Extra', val: extra, color: 'var(--chart-extra)' },
-      { label: 'Risparmio', val: Math.max(0, net), color: 'var(--chart-positive)' }
-    ];
-    var total = segs.reduce(function (a, s) { return a + s.val; }, 0);
-    var r = 40, C = 2 * Math.PI * r, offset = 0;
-    var html = '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="var(--chart-track)" stroke-width="14"></circle>';
-    if (total > 0) {
-      segs.forEach(function (s) {
-        if (s.val <= 0) return;
-        var len = (s.val / total) * C;
-        html += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + s.color + '" stroke-width="14" ' +
-          'stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"></circle>';
-        offset += len;
-      });
-    }
-    svg.innerHTML = html;
-    byId('donutCenterValue').textContent = (income > 0 ? Math.round((net / income) * 100) : 0) + '%';
-    legend.innerHTML = segs.map(function (s) {
-      var p = total > 0 ? Math.round((s.val / total) * 100) : 0;
-      return '<div class="flex items-center justify-between gap-2"><span class="flex items-center gap-1.5 text-slate-300">' +
-        '<span class="inline-block w-2.5 h-2.5 rounded-full" style="background:' + s.color + '"></span>' + s.label + '</span>' +
-        '<span class="text-slate-400">' + p + '% · ' + eur(s.val) + '</span></div>';
-    }).join('') + (net < 0 ? '<p class="text-10px text-rose-400 pt-1">Attenzione: le uscite superano lo stipendio di ' + eur(-net) + '</p>' : '');
+  function monthSummary(now) {
+    var salary = salaryOfMonth(now);
+    var fixed = fixedExpensesOfMonth(now);
+    var extra = sum(extraExpensesOfMonth(now));
+    var pocket = monthlyPocketForecast(now).total;
+    return { salary: salary, fixed: fixed, extra: extra, pocket: pocket, net: round2(salary.amount - fixed - pocket - extra) };
   }
 
-  function renderMonthlyTab() {
-    var inp = byId('monthlyIncomeInput');
-    if (document.activeElement !== inp) inp.value = appData.monthlyIncome;
-    var sdi = byId('salaryDayInput');
-    if (document.activeElement !== sdi) sdi.value = appData.salaryDay || '';
-
+  function renderMonthTab() {
     var key = ymKey(new Date());
     var fixedEl = byId('fixedExpensesList');
     if (!appData.fixedExpenses.length) {
@@ -1390,14 +1352,14 @@
           '<div class="min-w-0"><p class="text-xs font-medium text-slate-300 truncate">' + esc(x.name) + '</p>' +
           '<p class="text-10px text-slate-500">' + sub + '</p></div>' +
           '<div class="flex items-center gap-2 shrink-0"><span class="text-xs font-bold text-sky-300">-' + eur(x.amount) + '</span>' +
-          '<button type="button" data-edit-fixed="' + esc(x.id) + '" class="text-slate-500 hover:text-emerald-400 text-xs"><i class="fa-solid fa-calendar-day"></i></button>' +
-          '<button type="button" data-del-fixed="' + esc(x.id) + '" class="text-slate-500 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button></div></div>';
+          '<button type="button" data-edit-fixed="' + esc(x.id) + '" aria-label="Modifica ' + esc(x.name) + '" class="icon-btn"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" data-del-fixed="' + esc(x.id) + '" aria-label="Elimina ' + esc(x.name) + '" class="icon-btn"><i class="fa-solid fa-trash"></i></button></div></div>';
       }).join('');
     }
 
     var extraEl = byId('extraExpensesList');
     if (!appData.extraExpenses.length) {
-      extraEl.innerHTML = '<p class="text-11px text-slate-500 italic">Nessuna spesa extra mensile programmata.</p>';
+      extraEl.innerHTML = '<p class="text-11px text-slate-500 italic">Nessuna spesa extra.</p>';
     } else {
       extraEl.innerHTML = appData.extraExpenses.map(function (x) {
         var d = x.date ? fromIso(x.date) : null;
@@ -1407,121 +1369,145 @@
           '<div class="min-w-0"><p class="text-xs font-medium text-amber-200 truncate">' + esc(x.name) + '</p>' +
           '<p class="text-10px text-slate-500">' + sub + '</p></div>' +
           '<div class="flex items-center gap-2 shrink-0"><span class="text-xs font-bold text-rose-400">-' + eur(x.amount) + '</span>' +
-          '<button type="button" data-del-extra="' + esc(x.id) + '" class="text-slate-500 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button></div></div>';
+          (x.posted ? '' : '<button type="button" data-edit-extra="' + esc(x.id) + '" aria-label="Modifica ' + esc(x.name) + '" class="icon-btn"><i class="fa-solid fa-pen"></i></button>') +
+          '<button type="button" data-del-extra="' + esc(x.id) + '" aria-label="Elimina ' + esc(x.name) + '" class="icon-btn"><i class="fa-solid fa-trash"></i></button></div></div>';
       }).join('');
     }
 
-    var income = parseFloat(appData.monthlyIncome) || 0;
-    var fixed = sum(appData.fixedExpenses);
-    var extra = sum(extraExpensesOfMonth());
-    var f = monthlyPocketForecast();
-    var pocket = f.total;
-    var net = income - fixed - pocket - extra;
-    var rate = income > 0 ? ((net / income) * 100).toFixed(1) : '0';
-
-    byId('summaryIncome').textContent = eur(income);
-    byId('summaryFixed').textContent = '-' + eur(fixed);
-    byId('summaryPocket').textContent = '-' + eur(pocket);
-
-    var parts = [];
-    if (f.closed) parts.push(f.closed + (f.closed === 1 ? ' sett. chiusa' : ' sett. chiuse') + ' (spesi ' + eur(f.closedSpent) + ')');
-    if (f.cwIn) parts.push('in corso ' + eur(f.curr));
-    if (f.future) parts.push(f.future + (f.future === 1 ? ' sett. futura' : ' sett. future') + ' × ' + eur(appData.weeklyTarget) + ' = ' + eur(f.futureAmt));
-    byId('summaryPocketDetail').textContent = parts.join(' + ');
-
-    byId('summaryExtra').textContent = '-' + eur(extra);
+    var m = monthSummary(), month = monthLabel(key);
+    byId('summaryTitle').textContent = 'Risparmio di ' + month.toLowerCase();
+    byId('summaryIncomeLabel').textContent = m.salary.done || !m.salary.last ? 'Stipendio' : 'Stipendio (stima)';
+    byId('summaryIncome').textContent = eur(m.salary.amount);
+    byId('summaryFixed').textContent = '-' + eur(m.fixed);
+    byId('summaryPocket').textContent = '-' + eur(m.pocket);
+    byId('summaryExtra').textContent = '-' + eur(m.extra);
     var s = byId('summarySavings');
-    s.textContent = eur(net);
-    s.className = 'text-2xl font-black ' + (net >= 0 ? 'text-emerald-400' : 'text-rose-500');
-    byId('summarySavingsRate').textContent = 'Quota risparmio ' + rate + '%';
+    s.textContent = eur(m.net);
+    s.className = 'text-4xl font-extrabold tracking-tight ' + (m.net >= 0 ? 'text-emerald-400' : 'text-rose-500');
+    byId('summarySavingsRate').textContent = !m.salary.amount
+      ? 'Inserisci lo stipendio per avere una stima.'
+      : (m.net >= 0 ? 'Il ' + Math.round(m.net / m.salary.amount * 100) + '% dello stipendio, se spendi tutto il Pocket previsto.' : 'Le uscite superano lo stipendio.');
 
-    renderDonut(income, fixed, pocket, extra, net);
+    byId('lastSalary').textContent = eur(m.salary.last);
+    byId('salaryMonthStatus').textContent = m.salary.received > 0
+      ? 'Ricevuti ' + eur(m.salary.received) + ' a ' + month.toLowerCase()
+      : (m.salary.done ? 'Già compreso nel saldo di ' + month.toLowerCase() : 'Non ancora inserito per ' + month.toLowerCase());
+
+    byId('accountForecast').innerHTML = accountForecast().map(function (f, index) {
+      return '<div class="sum-row"><span>Fine ' + esc(monthLabel(f.key).toLowerCase()) + '</span><span class="text-right"><strong class="' +
+        (f.balance >= 0 ? 'text-white' : 'text-rose-400') + '">' + eur(f.balance) + '</strong><small class="' +
+        (f.change >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + eurSigned(f.change) + (index ? ' nel mese' : ' da oggi') + '</small></span></div>';
+    }).join('');
+    byId('accountForecastNote').textContent = m.salary.last > 0
+      ? 'Stima con l’ultimo stipendio inserito (' + eur(m.salary.last) + '), le spese previste e tutto il Pocket.'
+      : 'Inserisci uno stipendio per vedere di quanto crescerà il conto.';
   }
 
-  function promptAddFixedExpense() {
-    var name = prompt('Nome spesa fissa:');
-    if (!name) return;
-    var amount = parseNum(prompt('Importo (€):'));
-    if (isNaN(amount) || amount <= 0) return;
-    var dayRaw = prompt('Giorno del mese in cui viene addebitata (1-31).\nFacoltativo: lascia vuoto se non vuoi indicarlo.', '');
-    if (dayRaw === null) return;
-    var day = parseDay(dayRaw);
-    if (day === false) { alert('Giorno non valido: inserisci un numero da 1 a 31, oppure lascia vuoto.'); return; }
-    var now = new Date(), key = ymKey(now);
-    var item = { id: Date.now(), name: name.trim(), amount: amount, day: day, since: key, posted: [] };
-    if (day && dueDate(now.getFullYear(), now.getMonth(), day).getTime() <= startOfDay(now).getTime()) {
-      if (!confirm('Il giorno ' + day + ' di questo mese è già passato.\n\nAddebitare "' + item.name + '" anche per questo mese?\n\nOK = sì, addebita ora\nAnnulla = no, parte dal mese prossimo')) {
-        item.posted.push(key);
-      }
+  /* ---------- finestre semplici: spesa fissa/extra e stipendio ---------- */
+  function openSimpleModal(id, focusId) {
+    simpleModalReturnFocus = document.activeElement;
+    byId(id).classList.remove('hidden');
+    byId(id).setAttribute('aria-hidden', 'false');
+    byId(focusId).focus();
+  }
+  function closeSimpleModal(id) {
+    var modal = byId(id);
+    if (modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    modal.setAttribute('aria-hidden', 'true');
+    if (simpleModalReturnFocus && document.contains(simpleModalReturnFocus)) simpleModalReturnFocus.focus();
+    simpleModalReturnFocus = null;
+  }
+  function handleSimpleModalKeydown(event) {
+    ['plannedModal', 'salaryModal'].forEach(function (id) {
+      var modal = byId(id);
+      if (modal.classList.contains('hidden')) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeSimpleModal(id); return; }
+      if (event.key !== 'Tab') return;
+      var focusable = Array.prototype.filter.call(modal.querySelectorAll('button, input'), function (el) { return el.offsetParent !== null; });
+      var first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+  }
+
+  function plannedList() { return plannedKind === 'fixed' ? appData.fixedExpenses : appData.extraExpenses; }
+  function findPlanned() {
+    return plannedId === null ? null : plannedList().filter(function (x) { return String(x.id) === String(plannedId); })[0] || null;
+  }
+
+  function openPlannedModal(kind, id) {
+    plannedKind = kind;
+    plannedId = id === undefined ? null : id;
+    var item = findPlanned(), fixed = kind === 'fixed';
+    byId('plannedModalTitle').textContent = (item ? 'Modifica spesa ' : 'Nuova spesa ') + (fixed ? 'fissa' : 'extra');
+    byId('plannedName').value = item ? item.name : '';
+    byId('plannedAmount').value = item ? item.amount : '';
+    byId('plannedDay').value = item && item.day ? item.day : '';
+    byId('plannedDate').value = item && item.date ? item.date : '';
+    byId('plannedDayField').classList.toggle('hidden', !fixed);
+    byId('plannedDateField').classList.toggle('hidden', fixed);
+    byId('plannedHint').textContent = (fixed ? 'Con il giorno' : 'Con la data') + ' si addebita da sola. Senza, la addebiti tu dalla scheda Conto.';
+    byId('plannedError').textContent = '';
+    openSimpleModal('plannedModal', 'plannedName');
+  }
+
+  function submitPlanned(event) {
+    event.preventDefault();
+    var fixed = plannedKind === 'fixed';
+    var name = byId('plannedName').value.trim();
+    var amount = round2(parseNum(byId('plannedAmount').value));
+    var day = fixed ? parseDay(byId('plannedDay').value) : null;
+    var date = fixed ? null : (byId('plannedDate').value || null);
+    var error = !name ? 'Scrivi un nome.' : !(isFinite(amount) && amount > 0) ? 'Scrivi un importo maggiore di zero.' :
+      day === false ? 'Il giorno deve essere un numero da 1 a 31.' : !validIsoDate(date) ? 'La data non è valida.' : '';
+    byId('plannedError').textContent = error;
+    if (error) return;
+    var item = findPlanned();
+    if (!item) {
+      item = { id: uid() };
+      if (fixed) { item.since = ymKey(new Date()); item.posted = []; } else item.posted = false;
+      plannedList().push(item);
     }
-    appData.fixedExpenses.push(item);
+    item.name = name;
+    item.amount = amount;
+    if (fixed) setFixedDay(item, day); else item.date = date;
+    closeSimpleModal('plannedModal');
     processRecurring();
     saveData();
   }
 
-  function editFixedDay(id) {
-    var f = appData.fixedExpenses.filter(function (x) { return String(x.id) === String(id); })[0];
-    if (!f) return;
-    var dayRaw = prompt('Giorno del mese di addebito per "' + f.name + '" (1-31).\nVuoto = nessuna data.', f.day || '');
-    if (dayRaw === null) return;
-    var day = parseDay(dayRaw);
-    if (day === false) { alert('Giorno non valido: inserisci un numero da 1 a 31, oppure lascia vuoto.'); return; }
-    var now = new Date(), key = ymKey(now);
+  function setFixedDay(f, day) {
+    var changed = f.day !== day, now = new Date(), key = ymKey(now);
     f.day = day;
-    if (day) f.since = key; /* i mesi precedenti non vanno mai addebitati a posteriori */
-    if (day && f.posted.indexOf(key) < 0 && dueDate(now.getFullYear(), now.getMonth(), day).getTime() <= startOfDay(now).getTime()) {
-      if (!confirm('Il giorno ' + day + ' è già passato: addebitarla anche per questo mese?\n\nOK = sì\nAnnulla = no, parte dal mese prossimo')) {
+    if (!day || !changed) return;
+    f.since = key; /* i mesi precedenti non vanno mai addebitati a posteriori */
+    if (f.posted.indexOf(key) < 0 && dueDate(now.getFullYear(), now.getMonth(), day).getTime() <= startOfDay(now).getTime()) {
+      if (!confirm('Il giorno ' + day + ' di questo mese è già passato.\n\nAddebitare "' + f.name + '" anche per questo mese?\n\nOK = sì, addebita ora\nAnnulla = no, parte dal mese prossimo')) {
         f.posted.push(key);
       }
     }
-    processRecurring();
-    saveData();
   }
 
-  function promptAddExtraExpense() {
-    var name = prompt('Descrizione spesa extra:');
-    if (!name) return;
-    var amount = parseNum(prompt('Importo (€):'));
-    if (isNaN(amount) || amount <= 0) return;
-    var dRaw = prompt('Data di addebito (gg/mm o gg/mm/aaaa).\nFacoltativa: lascia vuoto per addebitarla tu quando serve.', '');
-    if (dRaw === null) return;
-    var d = parseUserDate(dRaw);
-    if (d === false) { alert('Data non valida. Usa il formato gg/mm o gg/mm/aaaa.'); return; }
-    appData.extraExpenses.push({ id: Date.now(), name: name.trim(), amount: amount, date: d ? isoOf(d) : null, posted: false });
-    processRecurring();
-    saveData();
+  function openSalaryModal() {
+    var salary = salaryOfMonth(), month = monthLabel(ymKey(new Date())).toLowerCase();
+    byId('salaryAmount').value = salary.received > 0 ? '' : (salary.last || '');
+    byId('salaryAddToBalance').checked = true;
+    byId('salaryError').textContent = '';
+    byId('salaryModalNote').textContent = salary.received > 0
+      ? 'Per ' + month + ' hai già inserito ' + eur(salary.received) + ': il nuovo importo si somma, per esempio la tredicesima. Le previsioni continuano a usare ' + eur(salary.last) + '.'
+      : 'Sarà anche la stima per i prossimi mesi, finché non ne inserisci un altro.';
+    openSimpleModal('salaryModal', 'salaryAmount');
   }
-
-  function setSalaryDay(raw) {
-    var day = parseDay(raw);
-    if (day === false) { alert('Giorno non valido: inserisci un numero da 1 a 31, oppure lascia vuoto.'); renderAll(); return; }
-    var now = new Date();
-    appData.salaryDay = day;
-    startSalaryFromThisMonth(now);
-    processRecurring();
-    saveData();
-  }
-
-  /* L'accredito automatico parte dal mese in corso: nessun arretrato dei mesi precedenti. */
-  function startSalaryFromThisMonth(now) {
-    var day = appData.salaryDay, key = ymKey(now);
-    if (!day) return;
-    appData.salarySince = key;
-    if ((parseFloat(appData.monthlyIncome) || 0) > 0) {
-      if (appData.salaryPosted.indexOf(key) < 0 && dueDate(now.getFullYear(), now.getMonth(), day).getTime() <= startOfDay(now).getTime()) {
-        if (!confirm('Il giorno ' + day + ' è già passato: accreditare lo stipendio anche per questo mese?\n\nOK = sì, accredita ora\nAnnulla = no, parte dal mese prossimo')) {
-          appData.salaryPosted.push(key);
-        }
-      }
+  function submitSalary(event) {
+    event.preventDefault();
+    var amount = parseNum(byId('salaryAmount').value);
+    if (!isFinite(amount) || round2(amount) <= 0) {
+      byId('salaryError').textContent = 'Scrivi un importo maggiore di zero.';
+      return;
     }
-  }
-
-  function setMonthlyIncome(raw) {
-    var previous = parseFloat(appData.monthlyIncome) || 0;
-    appData.monthlyIncome = parseNum(raw) || 0;
-    if (previous <= 0 && appData.monthlyIncome > 0) startSalaryFromThisMonth(new Date());
-    processRecurring();
-    saveData();
+    closeSimpleModal('salaryModal');
+    enterSalary(amount, byId('salaryAddToBalance').checked);
   }
 
   function renderWeeksChart() {
@@ -1554,7 +1540,7 @@
       '</div>';
   }
 
-  function renderArchiveTab() {
+  function renderSavingsTab() {
     byId('accumulatedSavings').textContent = eur(appData.accumulatedSavingsFromLeftovers);
     renderWeeksChart();
     var el = byId('historicalWeeksList');
@@ -1636,161 +1622,6 @@
     return round2(data.goals.reduce(function (total, goal) {
       return total + (Number(goal.saved) || 0);
     }, 0));
-  }
-
-  function pocketExpenseCount(data) {
-    var seen = {};
-    var count = 0;
-    var expenses = data.currentWeek && Array.isArray(data.currentWeek.expenses) ? data.currentWeek.expenses : [];
-    expenses.forEach(function (expense) {
-      var key = expense.id === undefined || expense.id === null ? 'current-' + count : String(expense.id);
-      seen[key] = true;
-      count++;
-    });
-    (data.bankHistory || []).forEach(function (movement) {
-      if (movement.src !== 'pocket') return;
-      var key = movement.refId === undefined || movement.refId === null ? 'bank-' + movement.id : String(movement.refId);
-      if (seen[key]) return;
-      seen[key] = true;
-      count++;
-    });
-    return count;
-  }
-
-  function evaluateAchievements(data) {
-    data = data || appData;
-    var state = data.achievementState;
-    var now = Date.now();
-    var weeks = state.weekClosures.slice().sort(function (a, b) { return a.at - b.at; });
-    var activeGoals = data.goals.filter(function (goal) { return goal.status === 'active'; });
-    var totalSaved = goalSavedTotal(data);
-    var allOperations = data.goals.reduce(function (operations, goal) {
-      return operations.concat(goal.history.map(function (entry) { return { goal: goal, entry: entry }; }));
-    }, []);
-    var pocketExpenses = data.currentWeek.expenses || [];
-    var categoriesUsed = {};
-    pocketExpenses.forEach(function (expense) {
-      if (CATEGORIES.indexOf(expense.category) >= 0) categoriesUsed[expense.category] = true;
-    });
-    var plannedWithDate = data.fixedExpenses.filter(function (expense) { return !!expense.day; }).length +
-      data.extraExpenses.filter(function (expense) { return !!expense.date; }).length;
-    var outflows;
-    if (data === appData) {
-      outflows = spendingOutflows();
-    } else {
-      outflows = [];
-      (data.currentWeek.expenses || []).forEach(function (expense) {
-        var month = monthKeyFromExpenseDate(expense.date);
-        if (month && Number(expense.amount) > 0) outflows.push({ month: month });
-      });
-      (data.bankHistory || []).forEach(function (entry) {
-        if ((entry.src === 'fixed' || entry.src === 'extra' || entry.src === 'pocket') &&
-            Number(entry.delta) < 0 && monthKeyFromTimestamp(entry.t)) outflows.push({ month: monthKeyFromTimestamp(entry.t) });
-      });
-    }
-    var monthsWithOutflows = {};
-    outflows.forEach(function (event) { monthsWithOutflows[event.month] = true; });
-    var closureTail = weeks.slice(-4);
-    var everyTailBalanced = closureTail.length >= 4 && closureTail.every(function (week) { return week.leftover >= 0; });
-    var everyTailNonnegative = everyTailBalanced;
-    var hasRecovery = weeks.some(function (week, index) {
-      return week.leftover < 0 && weeks[index + 1] && weeks[index + 1].leftover >= 0;
-    });
-    var completedIds = state.completedGoalIds || [];
-    var completedCount = Math.max(completedIds.length, data.goals.filter(function (goal) { return goal.status === 'completed'; }).length);
-    var importedGoalData = state.importEvents.filter(function (event) { return event.hasGoals; }).length;
-    var backupEvents = state.backupEvents.slice();
-    var backupDates = state.backupDates.slice();
-    if (data.lastBackup && isFinite(data.lastBackup) && backupDates.indexOf(new Date(data.lastBackup).toISOString().slice(0, 10)) < 0) {
-      backupDates.push(new Date(data.lastBackup).toISOString().slice(0, 10));
-    }
-    var latestClosure = weeks.length ? weeks[weeks.length - 1].at : 0;
-    var recentBackup = data.lastBackup && now - data.lastBackup <= 7 * 86400000 && data.lastBackup <= now + 60000;
-    var criteria = {
-      'first-goal': data.goals.length > 0 || !!state.firstGoalCreatedAt,
-      'first-deposit': allOperations.some(function (item) { return item.entry.type === 'deposit'; }),
-      'goal-halfway': data.goals.some(function (goal) { return Math.max(goal.saved, goal.maxSaved || 0) >= goal.target * 0.5; }),
-      'goal-near': data.goals.some(function (goal) { return Math.max(goal.saved, goal.maxSaved || 0) >= goal.target * 0.9; }),
-      'goal-complete': completedCount >= 1,
-      'three-goals-complete': completedCount >= 3,
-      'three-active-goals': activeGoals.length >= 3,
-      'long-term-goal': data.goals.some(function (goal) {
-        return goal.deadline && goal.createdAt && new Date(goal.deadline + 'T00:00:00').getTime() >= addMonths(new Date(goal.createdAt), 12).getTime();
-      }),
-      'goal-sprint': data.goals.some(function (goal) {
-        return goal.history.some(function (operation) {
-          return operation.type === 'deposit' && operation.at <= goal.createdAt + 7 * 86400000 &&
-            Number(operation.balanceAfter) >= goal.target * 0.25;
-        });
-      }),
-      'goal-patience': activeGoals.some(function (goal) { return now - goal.createdAt >= 90 * 86400000; }),
-      'saved-500': totalSaved >= 500,
-      'saved-1000': totalSaved >= 1000,
-      'goal-rebalance': allOperations.some(function (item) {
-        return item.entry.type === 'withdrawal' && item.goal.history.some(function (entry) {
-          return entry.type === 'deposit' && entry.at > item.entry.at && entry.balanceAfter >= item.goal.maxSaved;
-        });
-      }),
-      'goal-no-deadline-complete': data.goals.some(function (goal) { return goal.status === 'completed' && !goal.deadline; }),
-      'first-positive-week': weeks.some(function (week) { return week.leftover > 0; }),
-      'first-balanced-week': weeks.some(function (week) { return week.leftover >= 0; }),
-      'four-balanced-weeks': everyTailBalanced,
-      'four-nonnegative-weeks': everyTailNonnegative,
-      'three-positive-weeks': weeks.filter(function (week) { return week.leftover > 0; }).length >= 3,
-      'category-limit-set': CATEGORIES.some(function (category) { return Number(data.categoryLimits[category]) > 0; }),
-      'limits-respected': weeks.some(function (week) { return week.withinLimits === true; }),
-      'recovery-week': hasRecovery,
-      'ten-pocket-expenses': pocketExpenseCount(data) >= 10,
-      'three-pocket-categories': Object.keys(categoriesUsed).length >= 3,
-      'flexible-budget': weeks.some(function (week) { return week.targetChanged === true; }),
-      'first-week-cycle': weeks.length > 0,
-      'monthly-plan': Number(data.monthlyIncome) > 0 && data.fixedExpenses.length > 0,
-      'calendar-complete': plannedWithDate >= 3,
-      'trends-visited': !!state.trendVisitedAt,
-      'three-trend-types': state.trendTypes.length >= 3,
-      'pocket-filter-used': !!state.pocketFilterApplied,
-      'previous-month-viewed': !!state.previousMonthViewedAt,
-      'all-spending-types': pocketExpenseCount(data) > 0 &&
-        data.bankHistory.some(function (entry) { return entry.src === 'fixed' && Number(entry.delta) < 0; }) &&
-        data.bankHistory.some(function (entry) { return entry.src === 'extra' && Number(entry.delta) < 0; }),
-      'two-spending-months': Object.keys(monthsWithOutflows).length >= 2,
-      'week-corrected': !!state.weekCorrectedAt,
-      'balance-aligned': (data.bankHistory || []).some(function (entry) { return /^Correzione saldo/.test(String(entry.note || '')); }),
-      'pocket-filters-reset': !!state.pocketFilterReset,
-      'first-backup': !!data.lastBackup || backupDates.length > 0,
-      'three-backup-days': Object.keys(backupEvents.reduce(function (days, event) {
-        days[new Date(event.at).toISOString().slice(0, 10)] = true;
-        return days;
-      }, {})).length >= 3,
-      'json-exported': !!state.jsonExportedAt,
-      'valid-import': state.importEvents.length > 0,
-      'drive-backup': !!state.driveBackupAt,
-      'backup-after-week': backupEvents.some(function (event) { return event.at >= latestClosure && latestClosure > 0; }),
-      'recent-backup': !!recentBackup,
-      'goal-data-imported': importedGoalData >= 2,
-      'offline-ready': !!state.serviceWorkerActiveAt,
-      'pwa-updated': !!state.pwaUpdatedAt
-    };
-    var newlyUnlocked = [];
-    ACHIEVEMENTS.forEach(function (achievement) {
-      if (criteria[achievement.id] && !state.unlocked[achievement.id]) {
-        state.unlocked[achievement.id] = now;
-        newlyUnlocked.push(achievement);
-      }
-    });
-    if (data === appData && newlyUnlocked.length) {
-      pendingAchievementAnnouncements = pendingAchievementAnnouncements.concat(newlyUnlocked.map(function (item) { return item.title; }));
-    }
-    return newlyUnlocked;
-  }
-
-  function addMonths(date, count) {
-    var result = new Date(date.getTime());
-    var day = result.getDate();
-    result.setDate(1);
-    result.setMonth(result.getMonth() + count);
-    result.setDate(Math.min(day, new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate()));
-    return result;
   }
 
   function goalTheme(themeId) {
@@ -1901,21 +1732,16 @@
 
   function persistGoalMutation(mutator, failureMessage) {
     var candidate = clone(appData);
-    var newlyUnlocked;
     try {
       mutator(candidate);
       candidate.goals.forEach(normalizeGoal);
       normalizeAchievementState(candidate.achievementState);
-      newlyUnlocked = evaluateAchievements(candidate);
       writeStorage(candidate);
     } catch (error) {
       setGoalStatus(failureMessage || 'Modifica non salvata. Controlla i dati e lo spazio disponibile sul dispositivo.', true);
       return false;
     }
     appData = candidate;
-    if (newlyUnlocked.length) {
-      pendingAchievementAnnouncements = pendingAchievementAnnouncements.concat(newlyUnlocked.map(function (item) { return item.title; }));
-    }
     setGoalStatus('Obiettivo aggiornato. Queste ripartizioni non modificano gli altri saldi.');
     renderAll();
     return true;
@@ -1931,35 +1757,7 @@
     return '<div class="goal-progress-track" role="progressbar" aria-label="' + esc(prefix + ' ' + goal.name) +
       '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + clipped.toFixed(0) +
       '" aria-valuetext="' + esc(eur(goal.saved) + ' accantonati su ' + eur(goal.target) + '; ' + actual.toFixed(0) + '% del target') + '">' +
-      '<div class="goal-progress-fill" style="width:' + clipped + '%"></div></div>' +
-      '<p class="goal-progress-label">' + actual.toFixed(0) + '% del target · ' + esc(eur(goal.saved)) + ' / ' + esc(eur(goal.target)) + '</p>';
-  }
-
-  function renderNextGoal() {
-    var container = byId('nextGoalContent');
-    var candidates = appData.goals.filter(function (goal) {
-      return goal.status === 'active' && goal.saved < goal.target;
-    }).sort(function (a, b) {
-      return (b.saved / b.target) - (a.saved / a.target);
-    });
-    if (!candidates.length) {
-      container.innerHTML = '<div class="goal-empty"><p class="text-xs text-slate-400">' +
-        (appData.goals.length ? 'Non ci sono obiettivi attivi ancora da completare.' : 'Crea il tuo primo obiettivo per definire un traguardo personale.') +
-        '</p><button type="button" data-add-goal class="mt-3 text-xs text-emerald-200 font-semibold">Crea un obiettivo <span aria-hidden="true">→</span></button></div>';
-      return;
-    }
-    var goal = candidates[0], theme = goalTheme(goal.theme), monthly = goalMonthlySuggestion(goal);
-    var details = [];
-    if (goal.deadline) details.push('Scadenza ' + new Date(goal.deadline + 'T00:00:00').toLocaleDateString('it-IT'));
-    if (monthly !== null) details.push('Quota mensile suggerita ' + eur(monthly));
-    container.innerHTML = '<div class="goal-next-card ' + theme.classes + '">' +
-      '<div class="flex items-start gap-3 min-w-0"><span class="goal-icon"><i class="fa-solid ' + theme.icon + '" aria-hidden="true"></i></span>' +
-      '<div class="min-w-0 flex-1"><p class="font-semibold text-white truncate">' + esc(goal.name) + '</p>' +
-      '<p class="text-11px text-slate-300 mt-1">' + esc(eur(goal.saved)) + ' accantonati · target ' + esc(eur(goal.target)) + '</p></div></div>' +
-      '<div class="mt-4">' + accessibleProgress(goal, 'Prossimo traguardo') + '</div>' +
-      (details.length ? '<p class="text-10px text-slate-400 mt-3">' + details.map(esc).join(' · ') + '</p>' : '') +
-      '<button type="button" data-goal-action="deposit" data-goal-id="' + esc(String(goal.id)) + '" class="mt-3 text-xs font-semibold text-emerald-200">Registra un versamento</button>' +
-      '</div>';
+      '<div class="goal-progress-fill" style="width:' + clipped + '%"></div></div>';
   }
 
   function goalOperationLabel(operation) {
@@ -1992,71 +1790,30 @@
             (operation.note ? ' · ' + esc(operation.note) : '') + '</span><strong>' +
             (operation.type === 'deposit' ? '+' : '−') + esc(eur(operation.amount)) + '</strong></li>';
         }).join('') + '</ul></details>'
-      : '<p class="text-10px text-slate-500 mt-3">Nessuna operazione registrata.</p>';
+      : '';
     return '<article class="goal-card goal-card--compact ' + theme.classes + '" data-goal-card="' + esc(String(goal.id)) + '" tabindex="-1">' +
       '<div class="goal-head"><span class="goal-icon"><i class="fa-solid ' + theme.icon + '" aria-hidden="true"></i></span>' +
       '<div class="min-w-0 flex-1"><div class="goal-title-row"><h4 class="font-semibold text-white break-words">' + esc(goal.name) + '</h4>' +
-      '<span class="goal-status">' + statusLabels[goal.status] + '</span></div>' +
-      '<div class="goal-summary-row"><span>' + esc(eur(goal.saved)) + ' · target ' + esc(eur(goal.target)) + '</span><span>' + goalPercent.toFixed(0) + '%</span></div></div></div>' +
+      (goal.status === 'active' ? '' : '<span class="goal-status">' + statusLabels[goal.status] + '</span>') + '</div>' +
+      '<div class="goal-summary-row"><span>' + esc(eur(goal.saved)) + ' di ' + esc(eur(goal.target)) + '</span><span>' + goalPercent.toFixed(0) + '%</span></div></div></div>' +
       '<div class="goal-progress-wrap">' + accessibleProgress(goal, 'Avanzamento obiettivo') + '</div>' +
       '<div class="goal-meta"><span>' + esc(deadlineText) + '</span>' +
       (monthly !== null ? '<span>Quota mensile ' + esc(eur(monthly)) + '</span>' : '') + '</div>' +
       '<div class="goal-actions">' + actionButtons + '</div>' + history + '</article>';
   }
 
-  function achievementFamilyLabel(family) {
-    var labels = {
-      'Obiettivi e risparmio': 'Obiettivi e risparmio',
-      'Pocket e costanza': 'Pocket e costanza',
-      'Pianificazione e consapevolezza': 'Pianificazione',
-      'Cura dati e PWA': 'Cura dei dati'
-    };
-    return labels[family] || 'Pianificazione';
-  }
-
-  function isAchievementUnlocked(unlocked, id) {
-    return Object.prototype.hasOwnProperty.call(unlocked, id);
-  }
-
-  function filterAchievements(achievements, unlocked, filter) {
-    return achievements.filter(function (item) {
-      var isUnlocked = isAchievementUnlocked(unlocked, item.id);
-      return filter === 'all' || (filter === 'unlocked' ? isUnlocked : !isUnlocked);
-    });
-  }
-
-  function renderAchievementCard(achievement, unlockedAt) {
-    var isUnlocked = isAchievementUnlocked(appData.achievementState.unlocked, achievement.id);
-    var family = achievementFamilyLabel(achievement.family);
-    var title = isUnlocked ? achievement.title : 'Traguardo da scoprire';
-    var description = isUnlocked
-      ? achievement.description
-      : 'Continua a pianificare e a registrare le tue attività.';
-    var icon = isUnlocked ? achievement.icon : 'fa-lock';
-    return '<article class="achievement-card ' + (isUnlocked ? 'is-unlocked' : 'is-locked') + '">' +
-      '<span class="achievement-icon"><i class="fa-solid ' + icon + '" aria-hidden="true"></i></span>' +
-      '<div class="min-w-0"><p class="achievement-family">' + esc(family) + '</p>' +
-      '<h4 class="text-xs font-semibold text-slate-100 mt-1">' + esc(title) + '</h4>' +
-      '<p class="text-10px text-slate-400 mt-1">' + esc(description) + '</p>' +
-      (isUnlocked ? '<p class="text-10px text-emerald-200 mt-2">Sbloccato ' + esc(fmtFull(unlockedAt)) + '</p>' : '') +
-      '</div></article>';
-  }
-
   function renderGoalsTab() {
     var total = goalSavedTotal(appData);
     var accumulated = Number(appData.accumulatedSavingsFromLeftovers) || 0;
-    var active = appData.goals.filter(function (goal) { return goal.status === 'active'; });
     var hasGoals = appData.goals.length > 0;
     byId('goalsTotalSaved').textContent = eur(total);
-    byId('goalsActiveCount').textContent = String(active.length);
     byId('goalsUnallocated').textContent = eur(Math.max(0, accumulated - total));
     byId('goalsAllocationNotice').classList.toggle('hidden', total <= accumulated);
     byId('goalsEmptyState').classList.toggle('hidden', hasGoals);
     byId('addGoalBtn').classList.toggle('hidden', !hasGoals);
-    byId('nextGoalSection').classList.toggle('hidden', !hasGoals);
     byId('goalListSection').classList.toggle('hidden', !hasGoals);
-    if (hasGoals) renderNextGoal();
-    else byId('nextGoalContent').innerHTML = '';
+    byId('goalStatusFilter').classList.toggle('hidden', goalStatusFilter === 'all' &&
+      appData.goals.every(function (goal) { return goal.status === 'active'; }));
 
     var goals = appData.goals.filter(function (goal) { return goalStatusFilter === 'all' || goal.status === goalStatusFilter; });
     var list = byId('goalsList');
@@ -2064,19 +1821,6 @@
       ? goals.map(renderGoalCard).join('')
       : (hasGoals ? '<p class="goal-empty">Nessun obiettivo corrisponde a questo filtro.</p>' : '');
 
-    var unlocked = appData.achievementState.unlocked;
-    var unlockedCount = ACHIEVEMENTS.filter(function (item) {
-      return isAchievementUnlocked(unlocked, item.id);
-    }).length;
-    byId('achievementCount').textContent = unlockedCount + ' di ' + ACHIEVEMENTS.length + ' traguardi sbloccati';
-    var achievements = filterAchievements(ACHIEVEMENTS, unlocked, achievementFilter);
-    byId('achievementsList').innerHTML = achievements.map(function (item) {
-      return renderAchievementCard(item, unlocked[item.id]);
-    }).join('');
-    if (pendingAchievementAnnouncements.length) {
-      byId('achievementAnnouncement').textContent = 'Nuovi traguardi sbloccati: ' + pendingAchievementAnnouncements.join(', ') + '.';
-      pendingAchievementAnnouncements = [];
-    }
   }
 
   function clearGoalFormErrors() {
@@ -2337,11 +2081,8 @@
 
     byId('spendingTrendSelectedMonth').textContent = monthLabel(spendingTrendMonth);
     byId('spendingTrendTotal').textContent = eur(selectedTotal);
-    byId('spendingTrendComparison').textContent = 'Differenza assoluta rispetto a ' + monthLabel(previousMonth) + ': ' + eurSigned(difference);
-    byId('spendingTrendComparisonNote').textContent = previousTotal > 0
-      ? 'Mese precedente: ' + eur(previousTotal) + ' · variazione: ' + (difference > 0 ? '+' : '') + ((difference / previousTotal) * 100).toFixed(1).replace('.', ',') + '%'
-      : 'Mese precedente: 0,00 € · variazione percentuale non calcolabile perché il totale precedente è zero.';
-
+    byId('spendingTrendComparison').textContent = previousTotal > 0
+      ? eurSigned(difference) + ' rispetto a ' + monthLabel(previousMonth).toLowerCase() : 'Nessuna uscita registrata a ' + monthLabel(previousMonth).toLowerCase();
     var chartMonths = sixMonthKeys(spendingTrendMonth);
     var totals = chartMonths.map(function (month) {
       return round2(filteredEvents.reduce(function (total, event) {
@@ -2361,37 +2102,13 @@
         }).join('') + '</div>'
       : '<p class="text-xs text-slate-500 text-center py-5">Nessuna uscita effettiva disponibile per questa tipologia negli ultimi sei mesi.</p>';
 
-    byId('spendingTrendMonthsTable').innerHTML = chartMonths.map(function (month, index) {
-      return '<tr class="border-b border-slate-800 last:border-0">' +
-        '<th scope="row" class="py-2 pr-3 font-medium text-slate-300">' + esc(monthLabel(month)) + '</th>' +
-        '<td class="py-2 text-right text-slate-200">' + eur(totals[index]) + '</td>' +
-      '</tr>';
-    }).join('');
-
-    var monthlyDebits = filteredEvents.filter(function (event) {
-      return event.month === spendingTrendMonth && (event.type === 'fixed' || event.type === 'extra');
-    }).sort(function (a, b) { return a.timestamp - b.timestamp; });
-    byId('spendingTrendDebitsTable').innerHTML = monthlyDebits.length
-      ? monthlyDebits.map(function (event) {
-          var typeLabel = event.type === 'fixed' ? 'Spesa fissa' : 'Spesa extra';
-          var name = event.name ? typeLabel + ' · ' + event.name : typeLabel + ' · voce non più disponibile';
-          return '<tr class="border-b border-slate-800 last:border-0">' +
-            '<td class="py-2 pr-3 text-slate-400">' + fmtFull(event.timestamp) + '</td>' +
-            '<th scope="row" class="py-2 pr-3 font-medium text-slate-300">' + esc(name) + '</th>' +
-            '<td class="py-2 text-right text-slate-200">' + eur(event.amount) + '</td>' +
-          '</tr>';
-        }).join('')
-      : '<tr><td colspan="3" class="py-2 text-11px text-slate-500">Nessun addebito fisso o extra corrispondente ai filtri nel mese selezionato.</td></tr>';
-
     var categoryTotals = {};
     filteredEvents.forEach(function (event) {
       if (event.type !== 'pocket' || event.month !== spendingTrendMonth || !event.category) return;
       categoryTotals[event.category] = (categoryTotals[event.category] || 0) + event.amount;
     });
     var categories = CATEGORIES.filter(function (category) { return categoryTotals[category] > 0; });
-    byId('spendingTrendCategoryNote').textContent = spendingTrendType === 'fixed' || spendingTrendType === 'extra'
-      ? 'Gli addebiti fissi ed extra non registrano una categoria di spesa.'
-      : 'Mostra solo le spese Pocket del mese selezionato per cui è disponibile una categoria salvata.';
+    byId('spendingTrendCategoriesBlock').classList.toggle('hidden', !categories.length);
     byId('spendingTrendCategories').innerHTML = categories.length
       ? categories.map(function (category) {
           return '<div class="flex items-center justify-between gap-3 text-xs"><span class="text-slate-300">' + esc(category) + '</span><span class="font-semibold text-slate-200">' + eur(round2(categoryTotals[category])) + '</span></div>';
@@ -2772,7 +2489,7 @@
     appData.fixedExpenses.forEach(function (x) { rows.push(['Spesa fissa mensile', x.day ? 'giorno ' + x.day : '', x.name, '', csvNum(-x.amount), '']); });
     appData.extraExpenses.forEach(function (x) { rows.push(['Spesa extra mensile', x.date || '', x.name, '', csvNum(-x.amount), '']); });
     appData.scheduledMovements.forEach(function (m) { rows.push(['Movimento programmato', m.date, m.name, '', csvNum(m.amount), '']); });
-    rows.push(['Impostazione', appData.salaryDay ? 'giorno ' + appData.salaryDay : '', 'Stipendio netto mensile', '', csvNum(appData.monthlyIncome), '']);
+    rows.push(['Impostazione', '', 'Ultimo stipendio inserito', '', csvNum(appData.monthlyIncome), '']);
     rows.push(['Impostazione', '', 'Pocket money settimanale', '', csvNum(appData.weeklyTarget), '']);
     rows.push(['Impostazione', '', 'Risparmi accumulati', '', csvNum(appData.accumulatedSavingsFromLeftovers), '']);
     return '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(';'); }).join('\r\n');
@@ -2820,56 +2537,6 @@
     } catch (err) {
       alert("Impossibile leggere il file di backup.");
       ev.target.value = '';
-    }
-  }
-
-  var bankChartResetReturnFocus = null;
-
-  function openBankChartResetModal() {
-    bankChartResetReturnFocus = document.activeElement;
-    var modal = byId('bankChartResetModal');
-    modal.classList.remove('hidden');
-    modal.setAttribute('aria-hidden', 'false');
-    byId('cancelBankChartResetBtn').focus();
-  }
-
-  function closeBankChartResetModal() {
-    var modal = byId('bankChartResetModal');
-    if (modal.classList.contains('hidden')) return;
-    modal.classList.add('hidden');
-    modal.setAttribute('aria-hidden', 'true');
-    if (bankChartResetReturnFocus && document.contains(bankChartResetReturnFocus)) {
-      bankChartResetReturnFocus.focus();
-    }
-    bankChartResetReturnFocus = null;
-  }
-
-  function confirmBankChartReset() {
-    if (byId('bankChartResetModal').classList.contains('hidden')) return;
-    resetBankHistory();
-    closeBankChartResetModal();
-  }
-
-  function handleBankChartResetModalKeydown(event) {
-    var modal = byId('bankChartResetModal');
-    if (modal.classList.contains('hidden')) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeBankChartResetModal();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    var focusable = modal.querySelectorAll('button:not([disabled])');
-    var first = focusable[0], last = focusable[focusable.length - 1];
-    if (!modal.contains(document.activeElement)) {
-      event.preventDefault();
-      first.focus();
-    } else if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
     }
   }
 
@@ -2963,24 +2630,16 @@
       unlockStorage();
       appData = makeDefault();
       saveData();
-      switchTab('pocket');
+      switchTab(TABS[0]);
     }
   }
 
   function renderAll() {
-    var newlyUnlocked = evaluateAchievements();
-    if (newlyUnlocked.length) {
-      try {
-        writeStorage(appData);
-      } catch (e) {
-        if (byId('goalsStatus')) setGoalStatus('Un traguardo è stato rilevato, ma non è stato possibile salvarlo localmente. Libera spazio ed esporta un backup.', true);
-      }
-    }
     renderPocketTab();
-    renderMonthlyTab();
+    renderMonthTab();
     renderSpendingTrends();
-    renderCondoTab();
-    renderArchiveTab();
+    renderAccountTab();
+    renderSavingsTab();
     renderGoalsTab();
     renderBackupBanner();
     selectCategory(appData.currentCategory || 'Spesa');
@@ -3008,14 +2667,11 @@
   window.openResetModal = openResetModal;
   window.closeResetModal = closeResetModal;
   window.executeSundayReset = executeSundayReset;
-  window.resetBankHistory = resetBankHistory;
   window.exportDataJSON = exportDataJSON;
   window.exportCSV = exportCSV;
   window.shareBackup = shareBackup;
   window.dismissBackupBanner = dismissBackupBanner;
   window.confirmFullReset = confirmFullReset;
-  window.promptAddFixedExpense = promptAddFixedExpense;
-  window.promptAddExtraExpense = promptAddExtraExpense;
   window.addBankMovement = addBankMovement;
   window.editWeeklyTarget = editWeeklyTarget;
   window.addPastWeek = addPastWeek;
@@ -3033,28 +2689,13 @@
     byId('addExpenseForm').addEventListener('submit', handleAddExpense);
     byId('weeklyExpenseSearch').addEventListener('input', function () {
       weeklyExpenseSearch = this.value;
-      if ((weeklyExpenseSearch.trim() || weeklyExpenseCategory !== 'all') && !appData.achievementState.pocketFilterApplied) {
-        appData.achievementState.pocketFilterApplied = true;
-        saveData();
-      }
       renderWeeklyTransactions();
     });
     byId('weeklyExpenseCategory').addEventListener('change', function () {
       weeklyExpenseCategory = this.value;
-      if (weeklyExpenseCategory !== 'all' && !appData.achievementState.pocketFilterApplied) {
-        appData.achievementState.pocketFilterApplied = true;
-        saveData();
-      }
       renderWeeklyTransactions();
     });
     byId('resetWeeklyExpenseFiltersBtn').addEventListener('click', resetWeeklyExpenseFilters);
-    byId('resetBankHistoryBtn').addEventListener('click', openBankChartResetModal);
-    byId('cancelBankChartResetBtn').addEventListener('click', closeBankChartResetModal);
-    byId('confirmBankChartResetBtn').addEventListener('click', confirmBankChartReset);
-    byId('bankChartResetModal').addEventListener('click', function (event) {
-      if (event.target === this) closeBankChartResetModal();
-    });
-    document.addEventListener('keydown', handleBankChartResetModalKeydown);
     byId('manageCategoryLimitsBtn').addEventListener('click', openCategoryLimitsModal);
     byId('cancelCategoryLimitsBtn').addEventListener('click', closeCategoryLimitsModal);
     byId('categoryLimitsForm').addEventListener('submit', saveCategoryLimits);
@@ -3063,6 +2704,16 @@
     });
     document.addEventListener('keydown', handleCategoryLimitsModalKeydown);
     document.addEventListener('keydown', handleGoalDialogKeydown);
+    document.addEventListener('keydown', handleSimpleModalKeydown);
+    byId('plannedForm').addEventListener('submit', submitPlanned);
+    byId('cancelPlannedBtn').addEventListener('click', function () { closeSimpleModal('plannedModal'); });
+    byId('salaryForm').addEventListener('submit', submitSalary);
+    byId('cancelSalaryBtn').addEventListener('click', function () { closeSimpleModal('salaryModal'); });
+    ['plannedModal', 'salaryModal'].forEach(function (id) {
+      byId(id).addEventListener('click', function (event) { if (event.target === this) closeSimpleModal(id); });
+    });
+    byId('settingsBtn').addEventListener('click', function () { switchTab(getActiveTabId() === 'settings' ? TABS[0] : 'settings'); });
+    byId('closeSettingsBtn').addEventListener('click', function () { switchTab(TABS[0]); });
     byId('importFileInput').addEventListener('change', importDataJSON);
     byId('addGoalBtn').addEventListener('click', function () { openGoalModal(null); });
     byId('cancelGoalBtn').addEventListener('click', closeGoalModal);
@@ -3088,32 +2739,15 @@
       goalStatusFilter = this.value;
       renderGoalsTab();
     });
-    byId('achievementFilter').addEventListener('change', function () {
-      achievementFilter = this.value;
-      renderGoalsTab();
-    });
     byId('spendingTrendType').addEventListener('change', function () {
       spendingTrendType = this.value;
-      if (appData.achievementState.trendTypes.indexOf(spendingTrendType) < 0 && appData.achievementState.trendTypes.length < 4) {
-        appData.achievementState.trendTypes.push(spendingTrendType);
-        saveData();
-      } else {
-        renderSpendingTrends();
-      }
+      renderSpendingTrends();
     });
     byId('spendingTrendMonth').addEventListener('change', function () {
       spendingTrendMonth = this.value;
-      var previous = ymKey(new Date());
-      if (monthFromKey(spendingTrendMonth) < monthFromKey(previous) && !appData.achievementState.previousMonthViewedAt) {
-        appData.achievementState.previousMonthViewedAt = Date.now();
-        saveData();
-      } else {
-        renderSpendingTrends();
-      }
+      renderSpendingTrends();
     });
     initServiceWorker();
-    byId('monthlyIncomeInput').addEventListener('change', function () { setMonthlyIncome(this.value); });
-    byId('salaryDayInput').addEventListener('change', function () { setSalaryDay(this.value); });
     byId('bankBalanceInput').addEventListener('change', function () {
       var v = parseNum(this.value);
       if (isNaN(v)) { this.value = round2(appData.bankBalance); return; }
@@ -3144,10 +2778,14 @@
         postFixedNow(btn.getAttribute('data-post-fixed'));
       } else if (btn.hasAttribute('data-post-extra')) {
         postExtraNow(btn.getAttribute('data-post-extra'));
-      } else if (btn.hasAttribute('data-post-salary')) {
-        postSalaryNow();
+      } else if (btn.hasAttribute('data-enter-salary')) {
+        openSalaryModal();
+      } else if (btn.hasAttribute('data-add-planned')) {
+        openPlannedModal(btn.getAttribute('data-add-planned'));
       } else if (btn.hasAttribute('data-edit-fixed')) {
-        editFixedDay(btn.getAttribute('data-edit-fixed'));
+        openPlannedModal('fixed', btn.getAttribute('data-edit-fixed'));
+      } else if (btn.hasAttribute('data-edit-extra')) {
+        openPlannedModal('extra', btn.getAttribute('data-edit-extra'));
       } else if (btn.hasAttribute('data-del-fixed')) {
         id = btn.getAttribute('data-del-fixed');
         appData.fixedExpenses = appData.fixedExpenses.filter(function (x) { return String(x.id) !== String(id); });
@@ -3176,8 +2814,8 @@
     } else {
       renderAll();
     }
-    var start = 'pocket';
-    try { start = sessionStorage.getItem('activeTab') || 'pocket'; } catch (e) {}
+    var start = TABS[0];
+    try { start = sessionStorage.getItem('activeTab') || TABS[0]; } catch (e) {}
     switchTab(start);
   }
 

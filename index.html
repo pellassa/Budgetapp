@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-title" content="MyLittleBudget">
-<meta name="app-shell-version" content="5">
+<meta name="app-shell-version" content="6">
 <script id="theme-bootstrap">
 (function () {
   'use strict';
@@ -84,9 +84,7 @@
       <p class="text-11px text-slate-400 font-medium mt-0.5" id="headerDateRange">Ciclo Settimanale</p>
     </div>
   </div>
-  <button type="button" onclick="openResetModal()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg text-slate-300 font-medium transition flex items-center gap-1.5">
-    <i class="fa-solid fa-arrows-rotate text-emerald-400"></i> Reset Domenica
-  </button>
+  <button type="button" id="settingsBtn" aria-label="Impostazioni" class="settings-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-slate-300 transition"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
 </header>
 
 <main class="max-w-md mx-auto w-full px-4 pt-4 flex-1">
@@ -105,27 +103,20 @@
   </div>
   <p id="dataStorageWarning" class="hidden mb-4 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 text-xs text-slate-200" role="alert"></p>
 
-  <div id="tab-pocket" class="space-y-4">
-    <div class="glass rounded-2xl p-5 shadow-xl border border-slate-700/50">
-      <div class="flex justify-between items-start mb-2">
-        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Disponibile Settimanale</span>
-        <button type="button" id="weeklyBudgetBadge" onclick="editWeeklyTarget()" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700">Target 0,00 €</button>
-      </div>
-      <div class="flex items-baseline gap-2 mb-3">
-        <span id="pocketRemaining" class="text-4xl font-extrabold text-emerald-400 tracking-tight">0,00 €</span>
-        <span class="text-xs text-slate-400 font-medium">rimanenti</span>
-      </div>
+  <div id="tab-today" class="view space-y-4">
+    <section class="glass rounded-2xl p-4 shadow-lg hero">
+      <div class="card-head"><h2 class="card-title">Disponibile questa settimana</h2>
+        <button type="button" id="weeklyBudgetBadge" onclick="editWeeklyTarget()" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700">Target 0,00 €</button></div>
+      <p class="mb-3"><span id="pocketRemaining" class="text-4xl font-extrabold text-emerald-400 tracking-tight">0,00 €</span></p>
       <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-slate-700/60 mb-3">
         <div id="pocketProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500 ease-out" style="width:0%"></div>
       </div>
-      <div class="flex justify-between items-center text-xs text-slate-400 pt-1 border-t border-slate-800">
-        <span>Spesi: <strong id="pocketSpent" class="text-slate-200">0,00 €</strong></span>
-        <span>Totale Iniziale: <strong id="pocketInitial" class="text-slate-200">0,00 €</strong></span>
-      </div>
-    </div>
+      <p class="text-xs text-slate-400">Spesi <strong id="pocketSpent" class="text-slate-200">0,00 €</strong> su <strong id="pocketInitial" class="text-slate-200">0,00 €</strong></p>
+      <button type="button" id="closeWeekBtn" onclick="openResetModal()" class="hidden mt-3 text-11px bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg transition">Chiudi la settimana adesso</button>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2"><i class="fa-solid fa-plus-circle text-emerald-400"></i> Nuova Spesa Rapida</h3>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <h3 class="card-title"><i class="fa-solid fa-plus-circle text-emerald-400" aria-hidden="true"></i> Nuova spesa</h3>
       <form id="addExpenseForm" class="space-y-3">
         <div class="grid grid-cols-2 gap-2">
           <input type="text" id="expenseTitle" placeholder="Cosa hai comprato?" required class="bg-slate-900/80 border border-slate-700/80 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 placeholder-slate-500">
@@ -140,21 +131,24 @@
         </div>
         <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2"><i class="fa-solid fa-check"></i> Registra Spesa</button>
       </form>
-    </div>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <div class="flex justify-between items-center mb-3">
-        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-chart-pie text-amber-400"></i> Limiti per categoria</h3>
-        <button type="button" id="manageCategoryLimitsBtn" class="text-11px bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-lg transition">Gestisci</button>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <h3 class="card-title"><i class="fa-solid fa-calendar-check text-emerald-400" aria-hidden="true"></i> A fine mese</h3>
+      <div class="two-up">
+        <div><span>Risparmi</span><strong id="todaySavings">0,00 €</strong></div>
+        <div><span>Saldo del conto</span><strong id="todayProjected">0,00 €</strong></div>
       </div>
+    </section>
+
+    <section id="categoryLimitsCard" class="hidden glass rounded-2xl p-4 shadow-lg">
+      <h3 class="card-title"><i class="fa-solid fa-sliders text-amber-400" aria-hidden="true"></i> Limiti per categoria</h3>
       <div id="categoryLimitsList" class="space-y-3"></div>
-    </div>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <div class="flex justify-between items-center mb-3">
-        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-list-ul text-emerald-400"></i> Movimenti Settimana</h3>
-        <span id="expenseCount" class="text-11px text-slate-400 font-medium">0 transazioni</span>
-      </div>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-list-ul text-emerald-400" aria-hidden="true"></i> Spese della settimana</h3><span id="expenseCount" class="text-11px text-slate-400 font-medium">0 transazioni</span></div>
+      <div id="weeklyExpenseFilters" class="hidden">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
         <div>
           <label for="weeklyExpenseSearch" class="block text-10px font-medium text-slate-400 mb-1">Cerca descrizione</label>
@@ -173,141 +167,144 @@
         </div>
       </div>
       <button type="button" id="resetWeeklyExpenseFiltersBtn" class="hidden mb-3 text-10px font-medium text-slate-300 underline underline-offset-2">Azzera ricerca e categoria</button>
-      <div id="weeklyTransactionsList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
-    </div>
+      </div>
+      <div id="weeklyTransactionsList" class="space-y-2"></div>
+    </section>
   </div>
 
-  <div id="tab-monthly" class="hidden space-y-4">
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2"><i class="fa-solid fa-money-bill-wave text-emerald-400 mr-1"></i> Stipendio Netto Mensile</label>
-      <input type="number" id="monthlyIncomeInput" step="0.01" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-3 text-xl font-bold text-emerald-400 focus:outline-none focus:border-emerald-500">
-      <div class="mt-3 flex items-center gap-3">
-        <label for="salaryDayInput" class="text-11px text-slate-400 flex-1">Giorno di accredito sul conto <span class="text-slate-500">(opzionale)</span></label>
-        <input type="number" id="salaryDayInput" min="1" max="31" placeholder="es. 27" class="w-24 bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white text-center focus:outline-none focus:border-emerald-500 placeholder-slate-600">
-      </div>
-      <p class="text-10px text-slate-500 mt-2 leading-snug">Con il giorno indicato, lo stipendio viene accreditato in automatico sul conto ogni mese. Senza giorno lo accrediti tu dalla scheda Conto.</p>
-    </div>
+  <div id="tab-month" class="view hidden space-y-4">
+    <section class="glass rounded-2xl p-4 shadow-lg hero">
+      <h2 class="card-title" id="summaryTitle">Risparmio del mese</h2>
+      <p><span id="summarySavings" class="text-4xl font-extrabold text-emerald-400 tracking-tight">0,00 €</span></p>
+      <p id="summarySavingsRate" class="text-xs text-slate-400 mb-3"></p>
+      <div class="sum-row"><span><span id="summaryIncomeLabel">Stipendio</span></span><strong id="summaryIncome" class="text-emerald-400">0,00 €</strong></div>
+      <div class="sum-row"><span>Spese fisse</span><strong id="summaryFixed" class="text-sky-400">0,00 €</strong></div>
+      <div class="sum-row"><span>Pocket money</span><strong id="summaryPocket" class="text-amber-400">0,00 €</strong></div>
+      <div class="sum-row"><span>Spese extra</span><strong id="summaryExtra" class="text-rose-400">0,00 €</strong></div>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="mb-3">
-        <button type="button" id="salaryCompositionToggle" data-disclosure-toggle aria-expanded="false" aria-controls="salaryCompositionDetails" class="w-full flex items-center gap-2 text-left text-xs font-bold text-slate-300 uppercase tracking-wider rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
-          <i class="fa-solid fa-chart-pie text-emerald-400" aria-hidden="true"></i> Composizione dello stipendio
-        </button>
-      </h3>
-      <div id="salaryCompositionDetails" class="hidden">
-        <div class="flex items-center gap-4">
-          <div class="relative w-32 h-32 shrink-0">
-            <svg viewBox="0 0 100 100" class="w-32 h-32 -rotate-90" id="donutSvg"></svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center">
-              <span id="donutCenterValue" class="text-sm font-black text-white">0%</span>
-              <span class="text-10px text-slate-400">risparmio</span>
-            </div>
-          </div>
-          <div id="donutLegend" class="space-y-1.5 text-11px flex-1"></div>
-        </div>
-      </div>
-    </div>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <h3 class="card-title"><i class="fa-solid fa-money-bill-wave text-emerald-400" aria-hidden="true"></i> Stipendio</h3>
+      <p class="text-xs text-slate-400">Ultimo inserito</p>
+      <p id="lastSalary" class="text-2xl font-extrabold text-white">0,00 €</p>
+      <p id="salaryMonthStatus" class="text-11px text-slate-400 mb-3"></p>
+      <button type="button" data-enter-salary class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">Inserisci stipendio</button>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <div class="flex justify-between items-center mb-1">
-        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-file-invoice-dollar text-sky-400"></i> Spese Fisse Ricorrenti</h3>
-        <button type="button" onclick="promptAddFixedExpense()" class="text-11px bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2.5 py-1 rounded-lg hover:bg-sky-500/30 transition">Aggiungi</button>
-      </div>
-      <p class="text-10px text-slate-500 mb-3 leading-snug">Con il giorno del mese vengono addebitate da sole sul conto; senza giorno le addebiti tu dalla scheda Conto.</p>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <h3 class="card-title"><i class="fa-solid fa-arrow-trend-up text-sky-400" aria-hidden="true"></i> Come andrà il conto</h3>
+      <div id="accountForecast"></div>
+      <p id="accountForecastNote" class="text-10px text-slate-500 mt-3 leading-snug"></p>
+    </section>
+
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-file-invoice-dollar text-sky-400" aria-hidden="true"></i> Spese fisse</h3><button type="button" data-add-planned="fixed" class="text-11px bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-semibold transition">Aggiungi</button></div>
       <div id="fixedExpensesList" class="space-y-2"></div>
-    </div>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <div class="flex justify-between items-center mb-1">
-        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-plane text-amber-400"></i> Spese Extra Mese</h3>
-        <button type="button" onclick="promptAddExtraExpense()" class="text-11px bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg hover:bg-amber-500/30 transition">Extra</button>
-      </div>
-      <p class="text-10px text-slate-500 mb-3 leading-snug">Data facoltativa: se la indichi vengono addebitate quel giorno, altrimenti le addebiti tu quando serve.</p>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-plane text-amber-400" aria-hidden="true"></i> Spese extra</h3><button type="button" data-add-planned="extra" class="text-11px bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-semibold transition">Aggiungi</button></div>
       <div id="extraExpensesList" class="space-y-2"></div>
-    </div>
+    </section>
 
-    <div class="glass rounded-2xl p-5 shadow-xl border-t-4 border-t-emerald-500">
-      <h3 class="text-sm font-bold text-white mb-3">Previsione Risparmio Mese</h3>
-      <div class="space-y-2 text-xs">
-        <div class="flex justify-between text-slate-300"><span>Stipendio</span><span id="summaryIncome" class="font-semibold text-emerald-400">0,00 €</span></div>
-        <div class="flex justify-between text-slate-300"><span>Spese Fisse</span><span id="summaryFixed" class="font-semibold text-sky-400">-0,00 €</span></div>
+    <section class="glass rounded-2xl p-4 shadow-lg wide">
+      <h3><button type="button" id="spendingTrendToggle" data-disclosure-toggle aria-expanded="false" aria-controls="spendingTrendPanel" class="disclosure card-title"><i class="fa-solid fa-chart-column text-sky-400" aria-hidden="true"></i> Andamento delle spese</button></h3>
+      <div id="spendingTrendPanel" class="hidden space-y-4 mt-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <div class="flex justify-between text-slate-300"><span>Pocket Money (stima mese) <button type="button" onclick="editWeeklyTarget()" class="text-emerald-400 ml-1"><i class="fa-solid fa-pen text-10px"></i></button></span><span id="summaryPocket" class="font-semibold text-amber-400">-0,00 €</span></div>
-          <p id="summaryPocketDetail" class="text-10px text-slate-500 leading-snug mt-0.5"></p>
+          <label for="spendingTrendMonth" class="block text-11px font-medium text-slate-300 mb-1">Mese</label>
+          <select id="spendingTrendMonth" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"></select>
         </div>
-        <div class="flex justify-between text-slate-300"><span>Spese Extra</span><span id="summaryExtra" class="font-semibold text-rose-400">-0,00 €</span></div>
-        <div class="pt-3 border-t border-slate-700/80 flex justify-between items-end">
-          <div>
-            <span class="text-slate-400 block text-10px uppercase font-bold tracking-wider">Risparmio Netto Stimato</span>
-            <span id="summarySavings" class="text-2xl font-black text-emerald-400">0,00 €</span>
-          </div>
-          <span id="summarySavingsRate" class="text-11px font-semibold text-slate-400 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">0% dello stipendio</span>
+        <div>
+          <label for="spendingTrendType" class="block text-11px font-medium text-slate-300 mb-1">Tipologia di spesa</label>
+          <select id="spendingTrendType" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+            <option value="all">Tutte</option>
+            <option value="pocket">Pocket</option>
+            <option value="fixed">Spese fisse</option>
+            <option value="extra">Spese extra</option>
+          </select>
         </div>
-        <p class="text-10px text-slate-500 leading-snug pt-1">Le settimane già chiuse contano per quanto hai speso davvero; la settimana in corso per il suo budget; quelle che mancano alla fine del mese per il target attuale. Se cambi il pocket money, la stima si aggiorna solo per il presente e il futuro.</p>
       </div>
-    </div>
+        <div>
+          <p id="spendingTrendSelectedMonth" class="text-xs text-slate-400"></p>
+          <p id="spendingTrendTotal" class="text-3xl font-extrabold text-white tracking-tight">0,00 €</p>
+          <p id="spendingTrendComparison" class="text-xs text-slate-400 mt-1"></p>
+        </div>
+        <div id="spendingTrendChart" role="group" aria-label="Uscite degli ultimi 6 mesi"></div>
+        <div id="spendingTrendCategoriesBlock"><h4 class="text-11px font-bold text-slate-300 mb-2">Pocket per categoria</h4>
+          <div id="spendingTrendCategories" class="space-y-2"></div></div>
+      </div>
+    </section>
   </div>
 
-  <div id="tab-condo" class="hidden space-y-4">
-    <div class="glass rounded-2xl p-5 shadow-lg">
-      <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2"><i class="fa-solid fa-building-columns text-sky-400 mr-1"></i> Saldo Attuale Conto Corrente</label>
-      <input type="number" id="bankBalanceInput" step="0.01" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-3 text-2xl font-black text-white focus:outline-none focus:border-sky-500">
-      <p class="text-10px text-slate-500 mt-2 leading-snug">Pocket e movimenti programmati aggiornano il conto. Se il saldo differisce dalla banca, correggilo qui.</p>
+  <div id="tab-account" class="view hidden space-y-4">
+    <section class="glass rounded-2xl p-4 shadow-lg hero">
+      <label for="bankBalanceInput" class="card-title">Saldo del conto</label>
+      <input type="number" id="bankBalanceInput" step="0.01" inputmode="decimal" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-3 text-2xl font-black text-white focus:outline-none focus:border-sky-500">
+      <p class="text-10px text-slate-500 mt-2 leading-snug">Se non coincide con la banca, scrivi qui la cifra giusta.</p>
       <div class="grid grid-cols-2 gap-2 mt-3">
-        <button type="button" onclick="addBankMovement(1)" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold py-2 rounded-xl text-xs transition"><i class="fa-solid fa-arrow-down mr-1"></i> Entrata</button>
-        <button type="button" onclick="addBankMovement(-1)" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold py-2 rounded-xl text-xs transition"><i class="fa-solid fa-arrow-up mr-1"></i> Uscita</button>
+        <button type="button" onclick="addBankMovement(1)" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold py-2 rounded-xl text-xs transition"><i class="fa-solid fa-arrow-down mr-1" aria-hidden="true"></i> Entrata</button>
+        <button type="button" onclick="addBankMovement(-1)" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold py-2 rounded-xl text-xs transition"><i class="fa-solid fa-arrow-up mr-1" aria-hidden="true"></i> Uscita</button>
       </div>
-    </div>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-2"><i class="fa-solid fa-calendar-day text-amber-400"></i> Prossimi movimenti</h3>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <h3 class="card-title"><i class="fa-solid fa-calendar-day text-amber-400" aria-hidden="true"></i> Prossimi movimenti</h3>
       <p id="projectedLine" class="text-11px text-slate-400 mb-3"></p>
       <div id="upcomingList" class="space-y-2"></div>
-    </div>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <div class="flex justify-between items-center mb-1">
-        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-chart-line text-sky-400"></i> Andamento del conto</h3>
-        <span id="bankTrend" class="text-11px font-semibold text-slate-400"></span>
-      </div>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-chart-line text-sky-400" aria-hidden="true"></i> Andamento del conto</h3><span id="bankTrend" class="text-11px font-semibold text-slate-400"></span></div>
       <div id="bankChart"></div>
-      <div class="bank-chart-reset-actions">
-        <button type="button" id="resetBankHistoryBtn" class="bank-chart-reset-btn">Reimposta storico saldo</button>
-        <p>Cancella solo la linea storica del grafico. Non cancella saldo corrente, movimenti, Pocket, obiettivi o backup.</p>
-      </div>
-    </div>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-slate-400"></i> Movimenti conto</h3>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <h3 class="card-title"><i class="fa-solid fa-clock-rotate-left text-slate-400" aria-hidden="true"></i> Ultimi movimenti</h3>
       <div id="bankMovements" class="space-y-2"></div>
       <button type="button" id="ledgerToggle" onclick="toggleLedger()" class="hidden w-full mt-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold py-2 rounded-xl border border-slate-700">Mostra tutti</button>
-    </div>
+    </section>
   </div>
 
-  <div id="tab-archive" class="hidden space-y-4">
-    <h2 class="text-11px font-bold text-slate-400 uppercase tracking-wider border-b border-slate-700/70 pb-2">Risparmi e settimane</h2>
-    <div class="glass rounded-2xl p-5 shadow-lg border-l-4 border-l-emerald-500">
-      <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Risparmi Accumulati da Leftover</p>
-      <div class="flex items-baseline gap-2">
-        <span id="accumulatedSavings" class="text-3xl font-black text-emerald-400">0,00 €</span>
-        <span class="text-xs text-slate-400">messi da parte</span>
+  <div id="tab-savings" class="view hidden space-y-4">
+    <section class="glass rounded-2xl p-4 shadow-lg hero">
+      <h2 class="card-title">Messi da parte</h2>
+      <p><span id="accumulatedSavings" class="text-4xl font-extrabold text-emerald-400 tracking-tight">0,00 €</span></p>
+      <p class="text-xs text-slate-400 mb-3">Quello che è avanzato dal Pocket nelle settimane chiuse.</p>
+      <div class="two-up">
+        <div><span>Divisi tra gli obiettivi</span><strong id="goalsTotalSaved">0,00 €</strong></div>
+        <div><span>Ancora liberi</span><strong id="goalsUnallocated">0,00 €</strong></div>
       </div>
-    </div>
+      <p id="goalsAllocationNotice" class="hidden mt-3 text-xs text-slate-300" role="status">Negli obiettivi c’è più di quanto è avanzato dal Pocket: va bene se hai aggiunto altri risparmi.</p>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2"><i class="fa-solid fa-chart-column text-emerald-400"></i> Ultime settimane</h3>
-      <div id="weeksChart"></div>
-    </div>
+    <section id="goalsEmptyState" class="hidden glass goal-empty rounded-2xl p-5" aria-labelledby="goalsEmptyHeading">
+      <h3 id="goalsEmptyHeading" class="text-sm font-semibold text-slate-100">Inizia dai tuoi risparmi</h3>
+      <p class="text-xs text-slate-400 mt-2">Crea un obiettivo per organizzare i risparmi che hai già accantonato.</p>
+      <button type="button" data-add-goal class="mt-4 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 font-semibold px-3 py-2 rounded-xl text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">Crea il primo obiettivo</button>
+    </section>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-2"><i class="fa-solid fa-box-archive text-amber-400"></i> Storico Settimane Chiuse</h3>
-      <p class="text-10px text-slate-500 mb-3">Tocca la matita per correggere una settimana, oppure aggiungi una settimana passata che non hai registrato.</p>
-      <button type="button" onclick="addPastWeek()" class="w-full mb-3 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold py-2 rounded-xl text-xs transition flex items-center justify-center gap-2"><i class="fa-solid fa-calendar-plus"></i> Aggiungi settimana passata</button>
+    <section id="goalListSection" class="glass rounded-2xl p-4 shadow-lg" aria-labelledby="goalListHeading">
+      <div class="card-head"><h3 id="goalListHeading" class="card-title"><i class="fa-solid fa-bullseye text-emerald-400" aria-hidden="true"></i> Obiettivi</h3>
+        <div class="flex gap-2"><label for="goalStatusFilter" class="sr-only">Filtra obiettivi per stato</label>
+        <select id="goalStatusFilter" class="hidden bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200">
+          <option value="all">Tutti</option><option value="active">Attivi</option><option value="completed">Completati</option><option value="archived">Archiviati</option>
+        </select>
+        <button type="button" id="addGoalBtn" class="text-11px bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-semibold transition">Aggiungi</button></div></div>
+      <div id="goalsList" class="goals-grid" role="region" aria-labelledby="goalListHeading"></div>
+    </section>
+    <p id="goalsStatus" class="sr-only" aria-live="polite"></p>
+
+    <section class="glass rounded-2xl p-4 shadow-lg wide">
+      <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-chart-column text-emerald-400" aria-hidden="true"></i> Settimane chiuse</h3><button type="button" onclick="addPastWeek()" class="text-11px bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg transition">Aggiungi</button></div>
+      <div id="weeksChart" class="mb-3"></div>
       <div id="historicalWeeksList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
-    </div>
+    </section>
+  </div>
 
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h2 class="text-11px font-bold text-slate-400 uppercase tracking-wider border-b border-slate-700/70 pb-2 mb-3">Aspetto</h2>
+  <div id="tab-settings" class="view hidden space-y-4">
+    <div class="card-head"><h2 class="text-xl font-bold text-white">Impostazioni</h2><button type="button" id="closeSettingsBtn" class="text-11px bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg transition">Fatto</button></div>
+    <section class="glass rounded-2xl p-4 shadow-lg">
       <fieldset id="themePreference" class="theme-picker">
         <legend>Tema dell’app</legend>
         <div class="theme-picker-options">
@@ -328,8 +325,13 @@
           </label>
         </div>
       </fieldset>
-      <h2 class="text-11px font-bold text-slate-400 uppercase tracking-wider border-b border-slate-700/70 pb-2 mt-5 mb-3">Dati e backup</h2>
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-up text-sky-400"></i> Backup e trasferimento dati</h3>
+    </section>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <div class="card-head"><h3 class="card-title"><i class="fa-solid fa-sliders text-amber-400" aria-hidden="true"></i> Limiti per categoria</h3><button type="button" id="manageCategoryLimitsBtn" class="text-11px bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg transition">Gestisci</button></div>
+      <p class="text-11px text-slate-400">Facoltativi: se ne imposti uno, lo vedi nella scheda Oggi.</p>
+    </section>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <h3 class="card-title"><i class="fa-solid fa-cloud-arrow-up text-sky-400" aria-hidden="true"></i> Backup e trasferimento dati</h3>
       <p id="lastBackupText" class="text-10px text-slate-500 mb-3">Nessun backup eseguito.</p>
       <button type="button" onclick="shareBackup()" class="w-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-500/40 font-semibold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2"><i class="fa-solid fa-share-nodes"></i> Condividi backup (Drive, email, …)</button>
       <div class="grid grid-cols-2 gap-2 mt-2">
@@ -339,149 +341,11 @@
       <label class="mt-2 w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2 rounded-xl text-xs border border-slate-700 transition flex items-center justify-center gap-1.5 cursor-pointer"><i class="fa-solid fa-upload"></i> Importa backup JSON
         <input type="file" id="importFileInput" accept=".json,application/json,text/plain" class="hidden">
       </label>
-      <p class="text-10px text-slate-500 mt-3 leading-snug">Per vedere i dati sul PC: apri questo stesso sito dal PC, premi "Importa backup JSON" e scegli il file salvato dal telefono. Con "Excel (CSV)" ottieni invece una tabella leggibile in Excel o Power BI.</p>
-      <button type="button" onclick="confirmFullReset()" class="w-full mt-4 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 font-semibold py-2 rounded-xl text-xs transition">Azzera tutto (ripristina da zero)</button>
-    </div>
-  </div>
-
-  <div id="tab-trends" class="hidden space-y-4">
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h2 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2"><i class="fa-solid fa-chart-column text-sky-400"></i> Andamento spese</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label for="spendingTrendMonth" class="block text-11px font-medium text-slate-300 mb-1">Mese</label>
-          <select id="spendingTrendMonth" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"></select>
-        </div>
-        <div>
-          <label for="spendingTrendType" class="block text-11px font-medium text-slate-300 mb-1">Tipologia di spesa</label>
-          <select id="spendingTrendType" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
-            <option value="all">Tutte</option>
-            <option value="pocket">Pocket</option>
-            <option value="fixed">Spese fisse</option>
-            <option value="extra">Spese extra</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <div class="glass rounded-2xl p-5 shadow-xl border border-slate-700/50">
-      <p id="spendingTrendSelectedMonth" class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2"></p>
-      <p class="text-10px text-slate-500 uppercase font-bold tracking-wider">Uscite effettive</p>
-      <p id="spendingTrendTotal" class="text-3xl font-extrabold text-white tracking-tight mt-1">0,00 €</p>
-      <div class="mt-3 pt-3 border-t border-slate-800">
-        <p id="spendingTrendComparison" class="text-xs font-medium text-slate-300"></p>
-        <p id="spendingTrendComparisonNote" class="text-10px text-slate-500 mt-1"></p>
-      </div>
-    </div>
-
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-2"><i class="fa-solid fa-chart-simple text-sky-400"></i> Ultimi 6 mesi</h3>
-      <p id="spendingTrendChartDescription" class="text-10px text-slate-500 mb-3">Totale delle uscite effettive per mese; le barre sono accompagnate dai valori.</p>
-      <div id="spendingTrendChart" aria-describedby="spendingTrendChartDescription"></div>
-      <button type="button" id="spendingTrendValuesToggle" data-disclosure-toggle data-disclosure-collapsed="Mostra valori esatti (6 mesi)" data-disclosure-expanded="Nascondi valori esatti" aria-expanded="false" aria-controls="spendingTrendExactValues" class="mt-3 text-11px font-semibold text-sky-300 underline underline-offset-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Mostra valori esatti (6 mesi)</button>
-      <div id="spendingTrendExactValues" class="hidden mt-2">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <caption class="sr-only">Totali mensili delle uscite effettive negli ultimi sei mesi</caption>
-            <thead>
-              <tr class="border-b border-slate-700 text-slate-400">
-                <th scope="col" class="py-2 pr-3 font-semibold">Mese</th>
-                <th scope="col" class="py-2 text-right font-semibold">Uscite</th>
-              </tr>
-            </thead>
-            <tbody id="spendingTrendMonthsTable"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="mt-4">
-        <h4 class="text-11px font-bold text-slate-300 mb-2">Addebiti fissi ed extra registrati nel mese</h4>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <caption class="sr-only">Addebiti fissi ed extra contabilizzati nel mese selezionato</caption>
-            <thead>
-              <tr class="border-b border-slate-700 text-slate-400">
-                <th scope="col" class="py-2 pr-3 font-semibold">Data</th>
-                <th scope="col" class="py-2 pr-3 font-semibold">Voce</th>
-                <th scope="col" class="py-2 text-right font-semibold">Importo</th>
-              </tr>
-            </thead>
-            <tbody id="spendingTrendDebitsTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <div class="glass rounded-2xl p-4 shadow-lg">
-      <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-2"><i class="fa-solid fa-tags text-amber-400"></i> Ripartizione per categoria</h3>
-      <p id="spendingTrendCategoryNote" class="text-10px text-slate-500 mb-3"></p>
-      <div id="spendingTrendCategories" class="space-y-2"></div>
-    </div>
-
-    <p class="text-10px text-slate-500 leading-snug px-1">Lo storico aggregato delle settimane chiuse non conserva i dettagli delle singole spese. Per Pocket, i mesi passati includono solo i movimenti datati ancora disponibili nel registro del conto; le categorie sono mostrate solo per spese dettagliate con categoria salvata. Eventuali movimenti storici non più disponibili non possono essere ricostruiti.</p>
-  </div>
-
-  <div id="tab-goals" class="hidden space-y-4 goals-dashboard">
-    <section class="glass goals-summary rounded-2xl p-5">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <p class="text-10px uppercase tracking-wider font-bold text-slate-400">Pianificazione personale</p>
-          <h2 class="text-xl font-bold text-white mt-1">Obiettivi</h2>
-          <p class="text-11px text-slate-400 mt-1">Una ripartizione visiva dei risparmi: non modifica il saldo del conto né il fondo Leftover.</p>
-        </div>
-        <button type="button" id="addGoalBtn" class="shrink-0 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 font-semibold px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-plus mr-1" aria-hidden="true"></i>Nuovo</button>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-5">
-        <div class="goal-stat"><span>Totale accantonato</span><strong id="goalsTotalSaved">0,00 €</strong></div>
-        <div class="goal-stat"><span>Obiettivi attivi</span><strong id="goalsActiveCount">0</strong></div>
-        <div class="goal-stat goal-unallocated"><span>Non allocato</span><strong id="goalsUnallocated">0,00 €</strong></div>
-      </div>
-      <p id="goalsAllocationNotice" class="hidden mt-3 text-xs text-slate-300" role="status">Hai allocato più del risparmio registrato</p>
+      <p class="text-10px text-slate-500 mt-3 leading-snug">Per passare i dati al PC, apri l’app dal PC e importa il file JSON.</p>
     </section>
-
-    <section id="goalsEmptyState" class="hidden glass goal-empty rounded-2xl p-5" aria-labelledby="goalsEmptyHeading">
-      <h3 id="goalsEmptyHeading" class="text-sm font-semibold text-slate-100">Inizia dai tuoi risparmi</h3>
-      <p class="text-xs text-slate-400 mt-2">Crea un obiettivo per organizzare i risparmi che hai già accantonato.</p>
-      <button type="button" data-add-goal class="mt-4 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 font-semibold px-3 py-2 rounded-xl text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">Crea il primo obiettivo</button>
+    <section class="glass rounded-2xl p-4 shadow-lg">
+      <button type="button" onclick="confirmFullReset()" class="w-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 font-semibold py-2 rounded-xl text-xs transition">Azzera tutto (ripristina da zero)</button>
     </section>
-
-    <section id="nextGoalSection" class="glass goal-next rounded-2xl p-4" aria-labelledby="nextGoalHeading">
-      <div class="flex items-center gap-2 mb-3">
-        <i class="fa-solid fa-flag-checkered text-emerald-300" aria-hidden="true"></i>
-        <h3 id="nextGoalHeading" class="text-sm font-semibold text-slate-100">Prossimo traguardo</h3>
-      </div>
-      <div id="nextGoalContent"></div>
-    </section>
-
-    <section id="goalListSection" class="glass rounded-2xl p-4" aria-labelledby="goalListHeading">
-      <div class="flex items-center justify-between gap-3 mb-3">
-        <div>
-          <h3 id="goalListHeading" class="text-sm font-semibold text-slate-100">I tuoi obiettivi</h3>
-          <p class="text-10px text-slate-500 mt-1">Puoi registrare versamenti e prelievi senza modificare altri saldi.</p>
-        </div>
-        <label for="goalStatusFilter" class="sr-only">Filtra obiettivi per stato</label>
-        <select id="goalStatusFilter" class="max-w-[9rem] bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-xs text-slate-200">
-          <option value="all">Tutti</option><option value="active">Attivi</option><option value="completed">Completati</option><option value="archived">Archiviati</option>
-        </select>
-      </div>
-      <div id="goalsList" class="goals-grid" role="region" aria-labelledby="goalListHeading"></div>
-    </section>
-
-    <section class="glass rounded-2xl p-4" aria-labelledby="achievementsHeading">
-      <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
-        <div>
-          <h3 id="achievementsHeading" class="text-sm font-semibold text-slate-100">Traguardi</h3>
-          <p id="achievementCount" class="text-10px text-slate-400 mt-1">0 sbloccati</p>
-        </div>
-        <label for="achievementFilter" class="sr-only">Filtra traguardi</label>
-        <select id="achievementFilter" class="max-w-[10rem] bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-xs text-slate-200">
-          <option value="all">Tutti</option><option value="unlocked">Sbloccati</option><option value="locked">Da scoprire</option>
-        </select>
-      </div>
-      <p id="achievementAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-      <div id="achievementsList" class="achievement-grid" role="region" aria-labelledby="achievementsHeading"></div>
-      <p class="text-10px text-slate-500 mt-3">Questi traguardi sono privati e restano nei dati locali e nei backup scelti da te. Le attività non tracciabili in modo affidabile non vengono simulate.</p>
-    </section>
-    <p id="goalsStatus" class="sr-only" aria-live="polite"></p>
   </div>
 </main>
 
@@ -507,14 +371,31 @@
   </div>
 </div>
 
-<div id="bankChartResetModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" aria-hidden="true">
-  <div class="glass bank-chart-reset-dialog w-full max-w-sm rounded-2xl p-5 border border-slate-700" role="dialog" aria-modal="true" aria-labelledby="bankChartResetTitle" aria-describedby="bankChartResetDescription" tabindex="-1">
-    <h2 id="bankChartResetTitle" class="text-base font-bold text-white">Reimpostare lo storico saldo?</h2>
-    <p id="bankChartResetDescription" class="text-sm text-slate-300 mt-2">La linea del grafico verrà ricreata a partire dal saldo attuale. Saldo corrente, movimenti, Pocket, obiettivi e backup non verranno cancellati.</p>
-    <div class="flex gap-2 mt-5">
-      <button type="button" id="cancelBankChartResetBtn" class="bank-chart-reset-cancel">Annulla</button>
-      <button type="button" id="confirmBankChartResetBtn" class="bank-chart-reset-confirm">Reimposta storico</button>
-    </div>
+<div id="salaryModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" aria-hidden="true">
+  <div class="glass w-full max-w-sm rounded-2xl p-5 border border-slate-700" role="dialog" aria-modal="true" aria-labelledby="salaryModalTitle" tabindex="-1">
+    <h2 id="salaryModalTitle" class="text-lg font-bold text-white">Inserisci stipendio</h2>
+    <form id="salaryForm" class="space-y-3 mt-4" novalidate>
+      <div id="salaryAmountField"><label for="salaryAmount" class="block text-xs font-medium text-slate-300 mb-1">Importo ricevuto (€)</label><input id="salaryAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 placeholder-slate-500"></div>
+      <label class="flex items-start gap-2 text-xs text-slate-300"><input id="salaryAddToBalance" type="checkbox" checked class="mt-0.5"><span>Aggiungi al saldo del conto<br><span class="text-slate-500">Togli la spunta se è già compreso nel saldo.</span></span></label>
+      <p id="salaryModalNote" class="text-11px text-slate-400"></p>
+      <p id="salaryError" class="text-xs text-rose-300" role="alert"></p>
+      <div class="flex gap-2 pt-1"><button type="button" id="cancelSalaryBtn" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2.5 rounded-xl text-xs">Annulla</button><button type="submit" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs">Salva</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="plannedModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" aria-hidden="true">
+  <div class="glass w-full max-w-sm rounded-2xl p-5 border border-slate-700" role="dialog" aria-modal="true" aria-labelledby="plannedModalTitle" tabindex="-1">
+    <h2 id="plannedModalTitle" class="text-lg font-bold text-white">Spesa fissa</h2>
+    <form id="plannedForm" class="space-y-3 mt-4" novalidate>
+      <div id="plannedNameField"><label for="plannedName" class="block text-xs font-medium text-slate-300 mb-1">Nome</label><input id="plannedName" type="text" maxlength="80" autocomplete="off" required class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 placeholder-slate-500"></div>
+      <div id="plannedAmountField"><label for="plannedAmount" class="block text-xs font-medium text-slate-300 mb-1">Importo (€)</label><input id="plannedAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 placeholder-slate-500"></div>
+      <div id="plannedDayField"><label for="plannedDay" class="block text-xs font-medium text-slate-300 mb-1">Giorno di addebito, ogni mese <span class="text-slate-500">(facoltativo)</span></label><input id="plannedDay" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="es. 5" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 placeholder-slate-500"></div>
+      <div id="plannedDateField"><label for="plannedDate" class="block text-xs font-medium text-slate-300 mb-1">Data di addebito <span class="text-slate-500">(facoltativo)</span></label><input id="plannedDate" type="date" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 placeholder-slate-500"></div>
+      <p id="plannedHint" class="text-11px text-slate-500"></p>
+      <p id="plannedError" class="text-xs text-rose-300" role="alert"></p>
+      <div class="flex gap-2 pt-1"><button type="button" id="cancelPlannedBtn" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2.5 rounded-xl text-xs">Annulla</button><button type="submit" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs">Salva</button></div>
+    </form>
   </div>
 </div>
 
@@ -602,14 +483,12 @@
   </div>
 </div>
 
-<nav class="glass fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800 px-2 py-2">
-  <div class="max-w-3xl mx-auto grid grid-cols-6 gap-1">
-    <button type="button" id="nav-pocket" data-tab="pocket" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-coins text-base mb-1"></i><span class="text-10px font-semibold">Pocket</span></button>
-    <button type="button" id="nav-monthly" data-tab="monthly" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-chart-pie text-base mb-1"></i><span class="text-10px font-semibold">Mese</span></button>
-    <button type="button" id="nav-trends" data-tab="trends" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-chart-column text-base mb-1"></i><span class="text-10px font-semibold">Andamento</span></button>
-    <button type="button" id="nav-goals" data-tab="goals" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-bullseye text-base mb-1"></i><span class="text-10px font-semibold">Obiettivi</span></button>
-    <button type="button" id="nav-condo" data-tab="condo" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-building-columns text-base mb-1"></i><span class="text-10px font-semibold">Conto</span></button>
-    <button type="button" id="nav-archive" data-tab="archive" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-box-archive text-base mb-1"></i><span class="text-10px font-semibold">Archivio</span></button>
+<nav class="glass fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800 px-2 py-2" aria-label="Sezioni">
+  <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1">
+    <button type="button" id="nav-today" data-tab="today" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-coins text-base mb-1" aria-hidden="true"></i><span class="text-10px font-semibold">Oggi</span></button>
+    <button type="button" id="nav-month" data-tab="month" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-chart-pie text-base mb-1" aria-hidden="true"></i><span class="text-10px font-semibold">Mese</span></button>
+    <button type="button" id="nav-account" data-tab="account" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-building-columns text-base mb-1" aria-hidden="true"></i><span class="text-10px font-semibold">Conto</span></button>
+    <button type="button" id="nav-savings" data-tab="savings" class="nav-btn flex flex-col items-center py-1.5 px-2 rounded-xl transition"><i class="fa-solid fa-piggy-bank text-base mb-1" aria-hidden="true"></i><span class="text-10px font-semibold">Risparmi</span></button>
   </div>
 </nav>
 

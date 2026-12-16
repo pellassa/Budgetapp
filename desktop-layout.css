@@ -151,155 +151,10 @@
     max-width: 100%;
   }
 
-  #tab-pocket,
-  #tab-monthly,
-  #tab-trends,
-  #tab-goals,
-  #tab-condo,
-  #tab-archive {
-    align-items: start;
-  }
-
-  #tab-pocket {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1.125fr);
-    grid-template-areas:
-      "budget limits"
-      "command command"
-      "movements movements";
-    grid-template-rows: minmax(18rem, auto) auto auto;
-    align-items: stretch;
-    gap: 1.15rem 1.35rem;
-  }
-
-  #tab-pocket > :first-child {
-    grid-area: budget;
-  }
-
-  #tab-pocket > :nth-child(2) {
-    grid-area: command;
-  }
-
-  #tab-pocket > :nth-child(3) {
-    grid-area: limits;
-  }
-
-  #tab-pocket > :nth-child(4) {
-    grid-area: movements;
-    grid-column: 1 / -1;
-    grid-row: 3;
-  }
-
   #weeklyTransactionsList {
     max-height: 34rem !important;
     overflow-y: auto;
     padding-right: .2rem;
-  }
-
-  #tab-monthly {
-    display: grid;
-    min-width: 0;
-    grid-template-columns: minmax(0, 1.3fr) minmax(19rem, .7fr);
-    grid-template-areas:
-      "hero hero"
-      "income donut"
-      "fixed extra";
-    grid-template-rows: auto auto auto;
-    gap: .95rem 1.1rem;
-  }
-
-  #tab-monthly > * {
-    min-width: 0;
-  }
-
-  #tab-monthly > :first-child {
-    grid-area: income;
-  }
-
-  #tab-monthly > :nth-child(2) {
-    grid-area: donut;
-  }
-
-  #tab-monthly > :nth-child(3) {
-    grid-area: fixed;
-  }
-
-  #tab-monthly > :nth-child(4) {
-    grid-area: extra;
-  }
-
-  #tab-monthly > :last-child {
-    grid-area: hero;
-  }
-
-  #tab-trends {
-    display: grid;
-    min-width: 0;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "chart chart"
-      "filters summary"
-      "categories note";
-    align-items: start;
-    gap: 1.1rem;
-  }
-
-  #tab-trends > * {
-    min-width: 0;
-  }
-
-  #tab-trends > :first-child {
-    grid-area: filters;
-  }
-
-  #tab-trends > :nth-child(2) {
-    grid-area: summary;
-  }
-
-  #tab-trends > :nth-child(3) {
-    grid-area: chart;
-  }
-
-  #tab-trends > :nth-child(4) {
-    grid-area: categories;
-  }
-
-  #tab-trends > :last-child {
-    grid-area: note;
-  }
-
-  #tab-goals {
-    display: grid;
-    min-width: 0;
-    min-height: 0;
-    grid-template-columns: minmax(0, 1.2fr) minmax(19rem, .8fr);
-    grid-template-areas:
-      "summary next"
-      "goals goals"
-      "achievements achievements";
-    align-items: stretch;
-    gap: 1.1rem;
-  }
-
-  #tab-goals > * {
-    min-width: 0;
-  }
-
-  #tab-goals > :first-child {
-    grid-area: summary;
-  }
-
-  #tab-goals > :nth-child(2) {
-    grid-area: next;
-  }
-
-  #tab-goals > :nth-child(3) {
-    grid-area: goals;
-  }
-
-  #tab-goals > :nth-child(4) {
-    grid-area: achievements;
-    min-height: 0;
   }
 
   #goalsList {
@@ -308,120 +163,16 @@
     gap: .8rem 1rem;
   }
 
-  #achievementsList {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-    align-items: stretch;
-    min-height: 0;
-    max-height: min(70vh, 48rem);
-    max-height: min(70svh, 48rem);
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
-    padding: .25rem .5rem 1.25rem .25rem;
-    scroll-padding-block: .5rem 1rem;
-    scrollbar-width: thin;
-  }
-
-  #tab-condo {
-    display: grid;
-    min-width: 0;
-    grid-template-columns: minmax(18rem, .82fr) minmax(0, 1.18fr);
-    grid-template-areas:
-      "balance chart"
-      "upcoming ledger";
-    grid-template-rows: auto minmax(0, 1fr);
-    align-items: stretch;
-    gap: 1.1rem;
-  }
-
-  #tab-condo > * {
-    min-width: 0;
-  }
-
-  #tab-condo > :first-child {
-    grid-area: balance;
-  }
-
-  #tab-condo > :nth-child(2) {
-    grid-area: upcoming;
-  }
-
-  #tab-condo > :nth-child(3) {
-    grid-area: chart;
-  }
-
-  #tab-condo > :nth-child(4) {
-    grid-area: ledger;
-  }
-
   #bankMovements {
     max-height: 32rem;
     overflow-y: auto;
     padding-right: .2rem;
   }
 
-  #tab-archive {
-    display: grid;
-    min-width: 0;
-    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-    grid-template-areas:
-      "savings chart"
-      "history transfer";
-    gap: 1.1rem;
-    align-items: stretch;
-  }
-
-  #tab-archive > * {
-    min-width: 0;
-  }
-
-  #tab-archive > :first-child {
-    grid-area: savings;
-  }
-
-  #tab-archive > :nth-child(2) {
-    grid-area: chart;
-  }
-
-  #tab-archive > :nth-child(3) {
-    grid-area: history;
-  }
-
-  #tab-archive > :nth-child(4) {
-    grid-area: transfer;
-  }
-
-  #tab-archive > :nth-child(2) {
-    max-width: none;
-  }
-
   #historicalWeeksList {
     max-height: 32rem !important;
     overflow-y: auto;
     padding-right: .2rem;
-  }
-
-  #tab-archive .glass {
-    min-width: 0;
-    box-shadow: none;
-  }
-
-  #tab-archive > div:not(:first-child) {
-    border-color: rgba(148, 163, 184, .13);
-    background: var(--surface);
-  }
-
-  #tab-archive .glass-card {
-    border-color: var(--border);
-    background: var(--surface-card);
-  }
-
-  #tab-archive button {
-    min-height: 2.65rem;
-  }
-
-  #tab-archive .grid {
-    gap: .65rem;
   }
 }
 
@@ -430,27 +181,22 @@
     --desktop-sidebar: 5rem;
   }
 
-  #tab-pocket,
-  #tab-monthly,
-  #tab-trends,
-  #tab-goals,
-  #tab-condo,
-  #tab-archive {
-    gap: 1.3rem;
+}
+
+/* Schede su schermi larghi: due colonne affiancate, riquadri nell'ordine della pagina. */
+@media (min-width: 1024px) {
+  .view:not(.hidden) {
+    display: block;
+    columns: 2;
+    column-gap: 1.25rem;
   }
 
-  #tab-pocket {
-    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1.125fr);
-    gap: 1.35rem 1.6rem;
+  .view > * {
+    margin: 0 0 1.25rem !important;
+    break-inside: avoid;
   }
 
-  #tab-goals {
-    grid-template-columns: minmax(19rem, .72fr) minmax(0, 1.28fr);
+  .view > .card-head {
+    column-span: all;
   }
-
-  #tab-monthly {
-    grid-template-columns: minmax(0, 1.3fr) minmax(22rem, .7fr);
-    gap: 1.15rem 1.3rem;
-  }
-
 }

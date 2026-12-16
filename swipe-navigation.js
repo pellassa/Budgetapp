@@ -13,8 +13,8 @@
     '[data-menu-open="true"]', '[data-overlay-open="true"]', 'canvas', '[data-chart]',
     '.chart', '[role="progressbar"]', '[draggable="true"]', '[aria-grabbed="true"]',
     '[data-drag]', '[data-gesture]', '.goal-progress-track', '.category-limit-track',
-    '.spending-trend-track', '#bankChart', '#spendingTrendChart', '#donutSvg',
-    '#resetModal', '#bankChartResetModal', '#categoryLimitsModal', '#goalModal',
+    '.spending-trend-track', '#bankChart', '#spendingTrendChart',
+    '#resetModal', '#plannedModal', '#salaryModal', '#categoryLimitsModal', '#goalModal',
     '#goalOperationModal'
   ];
 
