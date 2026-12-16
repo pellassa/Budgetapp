@@ -32,6 +32,7 @@
     fixed:   { label: 'Spesa fissa', icon: 'fa-file-invoice-dollar', del: true },
     extra:   { label: 'Spesa extra', icon: 'fa-plane', del: true },
     salary:  { label: 'Stipendio', icon: 'fa-money-bill-wave', del: true },
+    thirteenth: { label: 'Tredicesima', icon: 'fa-gift', del: true },
     manual:  { label: 'Movimento', icon: 'fa-right-left', del: true },
     adjust:  { label: 'Correzione', icon: 'fa-scale-balanced', del: false }
   };
@@ -159,6 +160,9 @@
       salaryDay: null,
       salarySince: ymKey(new Date()),
       salaryPosted: [],
+      thirteenthEnabled: false,
+      thirteenthAmount: null,
+      thirteenthPosted: [],
       accumulatedSavingsFromLeftovers: 0,
       weeklyTarget: DEFAULT_WEEKLY_TARGET,
       currentCategory: 'Spesa',
@@ -395,7 +399,7 @@
     if (!d.currentWeek || typeof d.currentWeek !== 'object') d.currentWeek = base.currentWeek;
     if (!Array.isArray(d.currentWeek.expenses)) d.currentWeek.expenses = [];
     if (typeof d.currentWeek.initialBudget !== 'number') d.currentWeek.initialBudget = d.weeklyTarget;
-    ['fixedExpenses', 'extraExpenses', 'historicalWeeks', 'salaryPosted', 'scheduledMovements'].forEach(function (key) {
+    ['fixedExpenses', 'extraExpenses', 'historicalWeeks', 'salaryPosted', 'thirteenthPosted', 'scheduledMovements'].forEach(function (key) {
       if (!Array.isArray(d[key])) d[key] = [];
     });
     if (d.goals === undefined || d.goals === null) d.goals = [];
@@ -570,6 +574,7 @@
     recomputeBankOn(appData);
     syncBankChartAfterDelete(e.id, previousBalance);
     if (e.src === 'salary') forgetSalaryEntry(e);
+    if (e.src === 'thirteenth') forgetThirteenthEntry(e);
     saveData();
   }
 
@@ -664,17 +669,58 @@
       return e.src === 'salary' && Number(e.delta) > 0 && monthKeyFromTimestamp(e.t) === key;
     });
   }
+  /* La tredicesima è una voce a parte: attesa a dicembre, non fa mai da stima per gli altri mesi. */
+  function thirteenthEstimate() {
+    return Number(appData.thirteenthAmount) > 0 ? Number(appData.thirteenthAmount) : (parseFloat(appData.monthlyIncome) || 0);
+  }
+  function thirteenthYear(date) {
+    /* se arriva a gennaio è quella dell'anno prima */
+    return String(date.getMonth() === 0 ? date.getFullYear() - 1 : date.getFullYear());
+  }
+  function thirteenthEntries() {
+    return appData.bankHistory.filter(function (e) { return e.src === 'thirteenth' && Number(e.delta) > 0; });
+  }
+  function thirteenthPending(month) {
+    return appData.thirteenthEnabled === true && month.getMonth() === 11 &&
+      appData.thirteenthPosted.indexOf(thirteenthYear(month)) < 0;
+  }
+  function thirteenthOfMonth(now) {
+    var key = ymKey(now), year = thirteenthYear(now), entries = thirteenthEntries();
+    var received = round2(entries.reduce(function (total, e) {
+      return monthKeyFromTimestamp(e.t) === key ? total + e.delta : total;
+    }, 0));
+    var pending = thirteenthPending(now);
+    var alreadyInBalance = now.getMonth() === 11 && !pending && appData.thirteenthPosted.indexOf(year) >= 0 &&
+      !entries.some(function (e) { return thirteenthYear(new Date(e.t)) === year; });
+    return { received: received, pending: pending, amount: received > 0 ? received : (pending || alreadyInBalance ? thirteenthEstimate() : 0) };
+  }
+  function enterThirteenth(amount, addToBalance) {
+    var year = thirteenthYear(new Date());
+    amount = round2(amount);
+    appData.thirteenthAmount = amount;
+    if (addToBalance) pushBank(amount, 'Tredicesima', { src: 'thirteenth' });
+    if (appData.thirteenthPosted.indexOf(year) < 0) appData.thirteenthPosted.push(year);
+    saveData();
+  }
+  function forgetThirteenthEntry(entry) {
+    var year = thirteenthYear(new Date(entry.t));
+    if (thirteenthEntries().some(function (e) { return thirteenthYear(new Date(e.t)) === year; })) return;
+    appData.thirteenthPosted = appData.thirteenthPosted.filter(function (y) { return y !== year; });
+  }
+
   function salaryOfMonth(now) {
-    var key = ymKey(now || new Date());
+    now = now || new Date();
+    var key = ymKey(now);
     var received = round2(salaryEntriesOfMonth(key).reduce(function (total, e) { return total + e.delta; }, 0));
     var last = parseFloat(appData.monthlyIncome) || 0;
     var done = received > 0 || appData.salaryPosted.indexOf(key) >= 0;
-    return { received: received, last: last, done: done, amount: received > 0 ? received : last };
+    var extra = thirteenthOfMonth(now);
+    return { received: received, last: last, done: done, thirteenth: extra, amount: round2((received > 0 ? received : last) + extra.amount) };
   }
   function enterSalary(amount, addToBalance) {
     var key = ymKey(new Date());
     amount = round2(amount);
-    /* un secondo importo nello stesso mese (es. tredicesima) si somma, ma non diventa la stima dei mesi dopo */
+    /* un secondo importo nello stesso mese (es. un bonus) si somma, ma non diventa la stima dei mesi dopo */
     if (!addToBalance || !salaryEntriesOfMonth(key).length) appData.monthlyIncome = amount;
     if (addToBalance) pushBank(amount, 'Stipendio', { src: 'salary' });
     if (appData.salaryPosted.indexOf(key) < 0) appData.salaryPosted.push(key);
@@ -701,6 +747,9 @@
     var salary = salaryOfMonth(now);
     if (!salary.done && salary.last > 0) {
       items.push({ kind: 'salary', id: 'salary', name: 'Stipendio (stima)', amount: salary.last, date: null });
+    }
+    if (salary.thirteenth.pending && salary.thirteenth.amount > 0) {
+      items.push({ kind: 'thirteenth', id: 'thirteenth', name: 'Tredicesima (stima)', amount: salary.thirteenth.amount, date: null });
     }
     appData.extraExpenses.forEach(function (x) {
       if (x.posted) return;
@@ -757,7 +806,8 @@
       }
       var extra = sum(appData.extraExpenses.filter(function (x) { return !x.posted && x.date && x.date.slice(0, 7) === key; }));
       var scheduled = sum(appData.scheduledMovements.filter(function (m) { return m.date.slice(0, 7) === key; }));
-      var change = round2((parseFloat(appData.monthlyIncome) || 0) - sum(appData.fixedExpenses) - pocket - extra + scheduled);
+      var income = (parseFloat(appData.monthlyIncome) || 0) + (thirteenthPending(month) ? thirteenthEstimate() : 0);
+      var change = round2(income - sum(appData.fixedExpenses) - pocket - extra + scheduled);
       projected = round2(projected + change);
       months.push({ key: key, balance: projected, change: change });
     }
@@ -981,9 +1031,9 @@
     }
     el.innerHTML = upcoming.map(function (i, index) {
       var meta = SRC[i.kind];
-      var attr = i.kind === 'manual' ? 'data-del-scheduled="' + esc(i.id) + '" aria-label="Elimina ' + esc(i.name) + '"' : i.kind === 'fixed' ? 'data-post-fixed="' + esc(i.id) + '"' : (i.kind === 'extra' ? 'data-post-extra="' + esc(i.id) + '"' : 'data-enter-salary');
-      var when = index >= u.items.length ? fmtDMY(i.date) + ' · non incluso nella previsione' : (i.date ? fmtDM(i.date) : (i.kind === 'salary' ? 'non ancora inserito' : 'senza data'));
-      var btnLabel = i.kind === 'manual' ? 'Elimina' : (i.kind === 'salary' ? 'Inserisci' : 'Addebita');
+      var attr = i.kind === 'manual' ? 'data-del-scheduled="' + esc(i.id) + '" aria-label="Elimina ' + esc(i.name) + '"' : i.kind === 'fixed' ? 'data-post-fixed="' + esc(i.id) + '"' : (i.kind === 'extra' ? 'data-post-extra="' + esc(i.id) + '"' : 'data-enter-salary="' + i.kind + '"');
+      var when = index >= u.items.length ? fmtDMY(i.date) + ' · non incluso nella previsione' : (i.date ? fmtDM(i.date) : (i.amount > 0 ? 'in attesa' : 'senza data'));
+      var btnLabel = i.kind === 'manual' ? 'Elimina' : (i.amount > 0 ? 'Inserisci' : 'Addebita');
       return '<div class="glass-card rounded-xl px-3 py-2 flex items-center gap-3 border border-slate-800">' +
         '<div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 text-xs shrink-0"><i class="fa-solid ' + meta.icon + '"></i></div>' +
         '<div class="min-w-0 flex-1"><p class="text-xs font-medium text-slate-200 truncate">' + esc(i.name) + '</p>' +
@@ -1376,7 +1426,9 @@
 
     var m = monthSummary(), month = monthLabel(key);
     byId('summaryTitle').textContent = 'Risparmio di ' + month.toLowerCase();
-    byId('summaryIncomeLabel').textContent = m.salary.done || !m.salary.last ? 'Stipendio' : 'Stipendio (stima)';
+    var extra = m.salary.thirteenth;
+    byId('summaryIncomeLabel').textContent = (extra.amount > 0 ? 'Stipendio e tredicesima' : 'Stipendio') +
+      ((!m.salary.done && m.salary.last > 0) || (extra.pending && extra.amount > 0) ? ' (stima)' : '');
     byId('summaryIncome').textContent = eur(m.salary.amount);
     byId('summaryFixed').textContent = '-' + eur(m.fixed);
     byId('summaryPocket').textContent = '-' + eur(m.pocket);
@@ -1386,12 +1438,16 @@
     s.className = 'text-4xl font-extrabold tracking-tight ' + (m.net >= 0 ? 'text-emerald-400' : 'text-rose-500');
     byId('summarySavingsRate').textContent = !m.salary.amount
       ? 'Inserisci lo stipendio per avere una stima.'
-      : (m.net >= 0 ? 'Il ' + Math.round(m.net / m.salary.amount * 100) + '% dello stipendio, se spendi tutto il Pocket previsto.' : 'Le uscite superano lo stipendio.');
+      : (m.net >= 0 ? 'Il ' + Math.round(m.net / m.salary.amount * 100) + '% delle entrate, se spendi tutto il Pocket previsto.' : 'Le uscite superano le entrate.');
 
     byId('lastSalary').textContent = eur(m.salary.last);
     byId('salaryMonthStatus').textContent = m.salary.received > 0
       ? 'Ricevuti ' + eur(m.salary.received) + ' a ' + month.toLowerCase()
       : (m.salary.done ? 'Già compreso nel saldo di ' + month.toLowerCase() : 'Non ancora inserito per ' + month.toLowerCase());
+    if (extra.amount > 0) {
+      byId('salaryMonthStatus').textContent += extra.received > 0 ? ' · Tredicesima ricevuta: ' + eur(extra.received)
+        : (extra.pending ? ' · Tredicesima in attesa: circa ' : ' · Tredicesima già nel saldo: ') + eur(extra.amount);
+    }
 
     byId('accountForecast').innerHTML = accountForecast().map(function (f, index) {
       return '<div class="sum-row"><span>Fine ' + esc(monthLabel(f.key).toLowerCase()) + '</span><span class="text-right"><strong class="' +
@@ -1489,15 +1545,29 @@
     }
   }
 
-  function openSalaryModal() {
-    var salary = salaryOfMonth(), month = monthLabel(ymKey(new Date())).toLowerCase();
-    byId('salaryAmount').value = salary.received > 0 ? '' : (salary.last || '');
+  function openSalaryModal(kind) {
+    var now = new Date(), salary = salaryOfMonth(now);
+    byId('salaryKindField').classList.toggle('hidden', appData.thirteenthEnabled !== true && now.getMonth() !== 11);
+    byId('salaryKind').value = kind === 'thirteenth' || (salary.done && salary.thirteenth.pending) ? 'thirteenth' : 'salary';
     byId('salaryAddToBalance').checked = true;
-    byId('salaryError').textContent = '';
-    byId('salaryModalNote').textContent = salary.received > 0
-      ? 'Per ' + month + ' hai già inserito ' + eur(salary.received) + ': il nuovo importo si somma, per esempio la tredicesima. Le previsioni continuano a usare ' + eur(salary.last) + '.'
-      : 'Sarà anche la stima per i prossimi mesi, finché non ne inserisci un altro.';
+    updateSalaryModal();
     openSimpleModal('salaryModal', 'salaryAmount');
+  }
+  function updateSalaryModal() {
+    var now = new Date(), salary = salaryOfMonth(now), month = monthLabel(ymKey(now)).toLowerCase();
+    var note;
+    if (byId('salaryKind').value === 'thirteenth') {
+      var done = appData.thirteenthPosted.indexOf(thirteenthYear(now)) >= 0;
+      byId('salaryAmount').value = done ? '' : (thirteenthEstimate() || '');
+      note = (done ? 'Hai già inserito la tredicesima: un nuovo importo si somma. ' : '') + 'Conta solo per questo mese, non cambia la stima dello stipendio.';
+    } else {
+      byId('salaryAmount').value = salary.received > 0 ? '' : (salary.last || '');
+      note = salary.received > 0
+        ? 'Per ' + month + ' hai già inserito ' + eur(salary.received) + ': il nuovo importo si somma, per esempio un bonus. Le previsioni continuano a usare ' + eur(salary.last) + '.'
+        : 'Sarà anche la stima per i prossimi mesi, finché non ne inserisci un altro.';
+    }
+    byId('salaryModalNote').textContent = note;
+    byId('salaryError').textContent = '';
   }
   function submitSalary(event) {
     event.preventDefault();
@@ -1507,7 +1577,21 @@
       return;
     }
     closeSimpleModal('salaryModal');
-    enterSalary(amount, byId('salaryAddToBalance').checked);
+    (byId('salaryKind').value === 'thirteenth' ? enterThirteenth : enterSalary)(amount, byId('salaryAddToBalance').checked);
+  }
+
+  function renderThirteenthSettings() {
+    var input = byId('thirteenthAmount');
+    byId('thirteenthEnabled').checked = appData.thirteenthEnabled === true;
+    byId('thirteenthAmountField').classList.toggle('hidden', appData.thirteenthEnabled !== true);
+    if (document.activeElement !== input) input.value = appData.thirteenthAmount || '';
+    input.placeholder = 'come lo stipendio: ' + eur(appData.monthlyIncome);
+  }
+  function saveThirteenthSettings() {
+    var amount = parseNum(byId('thirteenthAmount').value);
+    appData.thirteenthEnabled = byId('thirteenthEnabled').checked;
+    appData.thirteenthAmount = isFinite(amount) && amount > 0 ? round2(amount) : null;
+    saveData();
   }
 
   function renderWeeksChart() {
@@ -2163,6 +2247,11 @@
     checkNumber(data.monthlyIncome, 'entrata mensile', true);
     checkNumber(data.accumulatedSavingsFromLeftovers, 'risparmi accumulati', true);
     checkNumber(data.weeklyTarget, 'budget settimanale', false);
+    checkNumber(data.thirteenthAmount, 'tredicesima', false);
+    if (data.thirteenthPosted !== undefined && data.thirteenthPosted !== null &&
+        (!Array.isArray(data.thirteenthPosted) || !data.thirteenthPosted.every(function (year) { return typeof year === 'string'; }))) {
+      throw new Error('Lo storico della tredicesima non è valido.');
+    }
     checkNumber(data.currentWeek.initialBudget, 'budget Pocket', false);
     if (data.lastBackup !== undefined && data.lastBackup !== null) checkNumber(data.lastBackup, 'data del backup', false);
     if (data.salaryDay !== undefined && data.salaryDay !== null && data.salaryDay !== '' &&
@@ -2640,6 +2729,7 @@
     renderSpendingTrends();
     renderAccountTab();
     renderSavingsTab();
+    renderThirteenthSettings();
     renderGoalsTab();
     renderBackupBanner();
     selectCategory(appData.currentCategory || 'Spesa');
@@ -2708,6 +2798,9 @@
     byId('plannedForm').addEventListener('submit', submitPlanned);
     byId('cancelPlannedBtn').addEventListener('click', function () { closeSimpleModal('plannedModal'); });
     byId('salaryForm').addEventListener('submit', submitSalary);
+    byId('salaryKind').addEventListener('change', updateSalaryModal);
+    byId('thirteenthEnabled').addEventListener('change', saveThirteenthSettings);
+    byId('thirteenthAmount').addEventListener('change', saveThirteenthSettings);
     byId('cancelSalaryBtn').addEventListener('click', function () { closeSimpleModal('salaryModal'); });
     ['plannedModal', 'salaryModal'].forEach(function (id) {
       byId(id).addEventListener('click', function (event) { if (event.target === this) closeSimpleModal(id); });
@@ -2779,7 +2872,7 @@
       } else if (btn.hasAttribute('data-post-extra')) {
         postExtraNow(btn.getAttribute('data-post-extra'));
       } else if (btn.hasAttribute('data-enter-salary')) {
-        openSalaryModal();
+        openSalaryModal(btn.getAttribute('data-enter-salary'));
       } else if (btn.hasAttribute('data-add-planned')) {
         openPlannedModal(btn.getAttribute('data-add-planned'));
       } else if (btn.hasAttribute('data-edit-fixed')) {

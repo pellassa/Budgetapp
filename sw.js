@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_VERSION = 'mylittlebudget-shell-v6';
+var CACHE_VERSION = 'mylittlebudget-shell-v7';
 var CACHE_PREFIX = 'mylittlebudget-shell-';
 var SHELL_ASSETS = [
   './',

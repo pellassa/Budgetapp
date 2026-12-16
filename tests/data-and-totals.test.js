@@ -267,8 +267,8 @@ test('a Drive backup updates the last backup date', async function () {
   assert.match(page.el('lastBackupText').textContent, /^Ultimo backup/);
 });
 
-function enterSalary(page, amount, addToBalance) {
-  page.click('data-enter-salary');
+function enterSalary(page, amount, addToBalance, kind) {
+  page.click('data-enter-salary', kind || 'salary');
   page.el('salaryAmount').value = String(amount);
   page.el('salaryAddToBalance').checked = addToBalance !== false;
   page.submit('salaryForm');
@@ -374,4 +374,62 @@ test('planned expenses can be added and edited without rewriting past charges', 
   page.submit('plannedForm');
   assert.equal(page.data().extraExpenses[0].date, '2027-01-20');
   assert.equal(page.data().bankBalance, 3950);
+});
+
+test('December expects salary and thirteenth, and their order does not matter', function () {
+  [['salary', 'thirteenth'], ['thirteenth', 'salary']].forEach(function (order) {
+    var page = boot({ data: budget({ monthlyIncome: 1800, thirteenthEnabled: true, thirteenthAmount: 1500 }) });
+    assert.equal(page.el('summaryIncomeLabel').textContent, 'Stipendio e tredicesima (stima)');
+    assert.equal(page.el('summarySavings').textContent, '3300,00 €');
+    assert.equal(page.el('todayProjected').textContent, '8300,00 €');
+
+    var amounts = { salary: 1850, thirteenth: 1450 };
+    order.forEach(function (kind) { enterSalary(page, amounts[kind], true, kind); });
+    assert.equal(page.data().monthlyIncome, 1850);
+    assert.equal(page.data().bankBalance, 8300);
+    assert.equal(page.el('todayProjected').textContent, '8300,00 €');
+    assert.equal(page.el('summaryIncome').textContent, '3300,00 €');
+    assert.equal(page.el('summaryIncomeLabel').textContent, 'Stipendio e tredicesima');
+    assert.match(page.el('accountForecast').innerHTML, /\+1850,00 € nel mese/);
+  });
+});
+
+test('thirteenth defaults to the last salary and is expected again if deleted', function () {
+  var page = boot({ data: budget({ monthlyIncome: 1800 }) });
+  assert.equal(page.el('summaryIncome').textContent, '1800,00 €');
+  page.el('thirteenthEnabled').checked = true;
+  page.el('thirteenthEnabled').dispatch('change');
+  assert.equal(page.el('summaryIncome').textContent, '3600,00 €');
+  enterSalary(page, 1500, true, 'thirteenth');
+  page.click('data-del-bank', page.data().bankHistory[1].id);
+  assert.equal(page.data().bankBalance, 5000);
+  assert.deepEqual(page.data().thirteenthPosted, []);
+});
+
+test('thirteenth already in the balance is not added again', function () {
+  var page = boot({ data: budget({ monthlyIncome: 1800, thirteenthEnabled: true }) });
+  enterSalary(page, 1500, false, 'thirteenth');
+  assert.equal(page.data().bankBalance, 5000);
+  assert.equal(page.el('todayProjected').textContent, '6800,00 €');
+  assert.equal(page.el('summaryIncome').textContent, '3300,00 €');
+});
+
+test('forecast adds the thirteenth only in a future December', function () {
+  var page = boot({ now: '2026-10-14T10:00:00', data: budget({
+    monthlyIncome: 1800, thirteenthEnabled: true, thirteenthAmount: 1500,
+    currentWeek: { startDate: '12 Ott 2026', endDate: '18 Ott 2026', initialBudget: 0, expenses: [] }
+  }) });
+  var text = page.el('accountForecast').innerHTML;
+  assert.ok(text.includes('+1800,00 € nel mese') && text.includes('+3300,00 € nel mese'), text);
+  page.setNow('2027-01-05T10:00:00');
+  page.resume();
+  assert.doesNotMatch(page.el('upcomingList').innerHTML, /Tredicesima/);
+});
+
+test('thirteenth settings survive a backup and invalid values are rejected', function () {
+  var page = boot({ data: budget() });
+  page.app.replaceData(budget({ thirteenthEnabled: true, thirteenthAmount: 1500, thirteenthPosted: ['2025'] }));
+  assert.equal(page.data().thirteenthAmount, 1500);
+  assert.deepEqual(page.data().thirteenthPosted, ['2025']);
+  assert.throws(function () { page.app.replaceData(budget({ thirteenthAmount: 'tanto' })); }, /tredicesima/);
 });

@@ -42,6 +42,6 @@ Un’entrata o un’uscita con data futura viene salvata nel campo facoltativo `
 
 ## Stipendio e previsione
 
-Lo stipendio si inserisce a mano con “Inserisci stipendio”. L’ultimo importo (`monthlyIncome`) fa da stima per i mesi in cui non è ancora arrivato. Un secondo importo nello stesso mese, come la tredicesima, si somma al mese ma non cambia la stima. Il campo `salaryDay` dei vecchi backup viene accettato e ignorato.
+Lo stipendio si inserisce a mano con “Inserisci stipendio”. L’ultimo importo (`monthlyIncome`) fa da stima per i mesi in cui non è ancora arrivato. Un secondo importo nello stesso mese, come un bonus, si somma al mese ma non cambia la stima. La tredicesima è una voce a parte, attivabile nelle Impostazioni (`thirteenthEnabled`, `thirteenthAmount`, `thirteenthPosted`): è attesa a dicembre e non fa da stima per gli altri mesi. Il campo `salaryDay` dei vecchi backup viene accettato e ignorato.
 
 I traguardi non fanno più parte dell’interfaccia; `achievementState` resta nei dati per compatibilità con i backup.
