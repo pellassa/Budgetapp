@@ -14,7 +14,7 @@
     '.chart', '[role="progressbar"]', '[draggable="true"]', '[aria-grabbed="true"]',
     '[data-drag]', '[data-gesture]', '.goal-progress-track', '.category-limit-track',
     '.spending-trend-track', '#bankChart', '#spendingTrendChart',
-    '#resetModal', '#plannedModal', '#salaryModal', '#categoryLimitsModal', '#goalModal',
+    '#resetModal', '#plannedModal', '#salaryModal', '#paymentModal', '#categoryLimitsModal', '#goalModal',
     '#goalOperationModal'
   ];
 
