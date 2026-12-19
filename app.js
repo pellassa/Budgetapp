@@ -53,6 +53,12 @@
   var plannedKind = null;
   var plannedId = null;
   var simpleModalReturnFocus = null;
+  var paymentId = null;
+  var paymentKind = 'pocket';
+  var SIMPLE_MODALS = ['plannedModal', 'salaryModal', 'paymentModal'];
+  var UNREAD_PAYMENT_KEY = 'mylittlebudget-unread-payment';
+  var MAX_PENDING_PAYMENTS = 200;
+  var MAX_MERCHANT_RULES = 300;
   var dataLoadWarning = null;
   /* true quando i dati salvati non sono leggibili: finché resta attivo non si scrive nulla sul dispositivo */
   var storageLocked = false;
@@ -174,6 +180,8 @@
       categoryLimits: {},
       goals: [],
       scheduledMovements: [],
+      pendingPayments: [],
+      merchantRules: [],
       achievementState: emptyAchievementState()
     };
   }
@@ -399,7 +407,7 @@
     if (!d.currentWeek || typeof d.currentWeek !== 'object') d.currentWeek = base.currentWeek;
     if (!Array.isArray(d.currentWeek.expenses)) d.currentWeek.expenses = [];
     if (typeof d.currentWeek.initialBudget !== 'number') d.currentWeek.initialBudget = d.weeklyTarget;
-    ['fixedExpenses', 'extraExpenses', 'historicalWeeks', 'salaryPosted', 'thirteenthPosted', 'scheduledMovements'].forEach(function (key) {
+    ['fixedExpenses', 'extraExpenses', 'historicalWeeks', 'salaryPosted', 'thirteenthPosted', 'scheduledMovements', 'pendingPayments', 'merchantRules'].forEach(function (key) {
       if (!Array.isArray(d[key])) d[key] = [];
     });
     if (d.goals === undefined || d.goals === null) d.goals = [];
@@ -413,7 +421,7 @@
     });
     if (d.achievementState === undefined || d.achievementState === null) d.achievementState = emptyAchievementState();
     normalizeAchievementState(d.achievementState);
-    [d.currentWeek.expenses, d.fixedExpenses, d.extraExpenses, d.scheduledMovements].forEach(function (list) {
+    [d.currentWeek.expenses, d.fixedExpenses, d.extraExpenses, d.scheduledMovements, d.pendingPayments].forEach(function (list) {
       list.forEach(function (item) { if (item.id === undefined || item.id === null) item.id = uid(); });
     });
     d.fixedExpenses.forEach(function (f) {
@@ -465,6 +473,20 @@
       if (byId('goalsStatus')) setGoalStatus('Le modifiche sono visibili in questa sessione ma non è stato possibile salvarle localmente. Libera spazio ed esporta un backup.', true);
     }
     renderAll();
+  }
+
+  /* Un'altra finestra dell'app può aver salvato nel frattempo: riparte dai dati più recenti. */
+  function reloadIfChangedElsewhere() {
+    if (storageLocked) return false;
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw || raw === JSON.stringify(appData)) return false;
+      appData = normalize(JSON.parse(raw));
+      return true;
+    } catch (e) {
+      console.warn('Impossibile rileggere i dati salvati.', e);
+      return false;
+    }
   }
 
   function esc(s) {
@@ -1475,12 +1497,12 @@
     simpleModalReturnFocus = null;
   }
   function handleSimpleModalKeydown(event) {
-    ['plannedModal', 'salaryModal'].forEach(function (id) {
+    SIMPLE_MODALS.forEach(function (id) {
       var modal = byId(id);
       if (modal.classList.contains('hidden')) return;
       if (event.key === 'Escape') { event.preventDefault(); closeSimpleModal(id); return; }
       if (event.key !== 'Tab') return;
-      var focusable = Array.prototype.filter.call(modal.querySelectorAll('button, input'), function (el) { return el.offsetParent !== null; });
+      var focusable = Array.prototype.filter.call(modal.querySelectorAll('button, input, select'), function (el) { return el.offsetParent !== null; });
       var first = focusable[0], last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
@@ -1578,6 +1600,220 @@
     }
     closeSimpleModal('salaryModal');
     (byId('salaryKind').value === 'thirteenth' ? enterThirteenth : enterSalary)(amount, byId('salaryAddToBalance').checked);
+  }
+
+  /* ---------- pagamenti da classificare ---------- */
+  function paymentKey(name) {
+    return String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ').replace(/\b(?:\d+|s ?p ?a|s ?r ?l|srls|snc|sas)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function similarNames(a, b) {
+    var first = paymentKey(a).split(' '), second = paymentKey(b).split(' ');
+    return first.some(function (word) { return word.length >= 4 && second.indexOf(word) >= 0; });
+  }
+  function guessCategory(name) {
+    var key = ' ' + paymentKey(name) + ' ';
+    if (/ (esselunga|coop|conad|lidl|eurospin|carrefour|pam|penny|aldi|despar|crai|iper\w*|super\w*|md|tigros|bennet|famila) /.test(key)) return 'Spesa';
+    if (/ (eni|q8|ip|tamoil|esso|shell|agip|repsol|distributore|carburant\w*|benzina) /.test(key)) return 'Benzina';
+    if (/ (bar|caffe\w*|pasticceria|starbucks) /.test(key)) return 'Caffè';
+    if (/ (ristorante|pizzeria|trattoria|osteria|cinema|pub|burger|mcdonald\w*|sushi|netflix|spotify) /.test(key)) return 'Svago';
+    return 'Altro';
+  }
+  function suggestPayment(p) {
+    var key = paymentKey(p.name);
+    var rule = key && key !== 'pagamento' ? appData.merchantRules.filter(function (r) { return r.key === key; })[0] : null;
+    var fixed = rule && rule.kind === 'fixed'
+      ? appData.fixedExpenses.filter(function (f) { return String(f.id) === String(rule.refId); })[0] : null;
+    if (!fixed) fixed = appData.fixedExpenses.filter(function (f) {
+      return similarNames(f.name, p.name) && Math.abs(f.amount - p.amount) <= f.amount * 0.3;
+    })[0];
+    if (fixed) return { kind: 'fixed', refId: fixed.id };
+    var extra = appData.extraExpenses.filter(function (x) { return !x.posted && similarNames(x.name, p.name); })[0];
+    if (extra) return { kind: 'extra', refId: extra.id };
+    if (rule && rule.kind === 'extra') return { kind: 'extra' };
+    return { kind: 'pocket', category: rule && CATEGORIES.indexOf(rule.category) >= 0 ? rule.category : guessCategory(p.name) };
+  }
+  function rememberPayment(name, choice) {
+    var key = paymentKey(name);
+    if (!key || key === 'pagamento') return;
+    appData.merchantRules = appData.merchantRules.filter(function (r) { return r.key !== key; });
+    appData.merchantRules.push({ key: key, kind: choice.kind, category: choice.category || null, refId: choice.kind === 'fixed' ? choice.refId : null });
+    appData.merchantRules = appData.merchantRules.slice(-MAX_MERCHANT_RULES);
+  }
+
+  function receivePaymentFromLink() {
+    var text = window.PaymentParser.fromHash(window.location.hash);
+    if (text === null) return;
+    /* via dall'indirizzo: ricaricando la pagina il pagamento non deve tornare */
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    receivePayment(text);
+  }
+  function receivePayment(text) {
+    if (storageLocked) { alert('I dati salvati non sono leggibili: il pagamento non è stato aggiunto.'); return false; }
+    reloadIfChangedElsewhere();
+    var result = window.PaymentParser.parse(text), message = '';
+    if (result.status === 'ok') {
+      var duplicate = appData.pendingPayments.some(function (p) {
+        return p.amount === result.amount && p.name === result.name && p.date === result.date && Date.now() - p.at < 120000;
+      });
+      if (!duplicate && appData.pendingPayments.length >= MAX_PENDING_PAYMENTS) {
+        alert('Ci sono troppi pagamenti da classificare: sistemane qualcuno prima di aggiungerne altri.');
+        return false;
+      }
+      if (!duplicate) appData.pendingPayments.push({ id: uid(), name: result.name, amount: result.amount, date: result.date, at: Date.now() });
+      saveData();
+      switchTab(TABS[0]);
+      if (!duplicate) openPaymentModal(appData.pendingPayments[appData.pendingPayments.length - 1].id);
+      return true;
+    }
+    if (result.status === 'empty') message = 'Il testo della notifica è vuoto.';
+    if (result.status === 'refused') message = 'Pagamento non riuscito o annullato: non aggiunto.';
+    if (result.status === 'request') message = 'È una richiesta di conferma, non un pagamento: non aggiunta.';
+    if (result.status === 'incoming') message = 'Sembra un’entrata: aggiungila da Conto o con “Inserisci stipendio”.';
+    if (result.status === 'unknown') message = 'Non ho trovato un importo in questa notifica.';
+    try { localStorage.setItem(UNREAD_PAYMENT_KEY, JSON.stringify({ message: message, text: window.PaymentParser.mask(text) })); } catch (e) {}
+    renderPaymentSettings();
+    switchTab('settings');
+    return false;
+  }
+
+  function renderPendingPayments() {
+    var list = appData.pendingPayments;
+    byId('pendingPaymentsCard').classList.toggle('hidden', !list.length);
+    byId('pendingPaymentsTitle').textContent = 'Da classificare (' + list.length + ')';
+    byId('pendingPaymentsList').innerHTML = list.map(function (p) {
+      return '<div class="flex items-center justify-between gap-2 p-2.5 bg-slate-900/60 rounded-xl border border-slate-800">' +
+        '<div class="min-w-0"><p class="text-xs font-semibold text-slate-200 truncate">' + esc(p.name) + '</p>' +
+        '<p class="text-10px text-slate-500">' + esc(fmtDMY(fromIso(p.date))) + '</p></div>' +
+        '<div class="flex items-center gap-2 shrink-0"><span class="text-xs font-bold text-rose-400">-' + eur(p.amount) + '</span>' +
+        '<button type="button" data-open-payment="' + esc(p.id) + '" aria-label="Classifica ' + esc(p.name) + '" class="text-11px bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-semibold">Scegli</button></div></div>';
+    }).join('');
+  }
+
+  function findPayment() {
+    return appData.pendingPayments.filter(function (p) { return String(p.id) === String(paymentId); })[0] || null;
+  }
+  function optionsHtml(items, selected) {
+    return items.map(function (item) {
+      return '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(selected) ? ' selected' : '') + '>' + esc(item[1]) + '</option>';
+    }).join('');
+  }
+  function openPaymentModal(id) {
+    paymentId = id;
+    var p = findPayment();
+    if (!p) return;
+    var choice = suggestPayment(p);
+    byId('paymentName').value = p.name;
+    byId('paymentAmount').value = p.amount;
+    byId('paymentError').textContent = '';
+    byId('paymentCategory').innerHTML = optionsHtml(CATEGORIES.map(function (c) { return [c, c]; }), choice.category || guessCategory(p.name));
+    byId('paymentCategory').value = choice.category || guessCategory(p.name);
+    var extras = [['', 'Nuova spesa extra']].concat(appData.extraExpenses.filter(function (x) { return !x.posted; }).map(function (x) {
+      return [x.id, x.name + ' · ' + eur(x.amount)];
+    }));
+    byId('paymentExtra').innerHTML = optionsHtml(extras, choice.kind === 'extra' ? choice.refId : '');
+    byId('paymentExtra').value = choice.kind === 'extra' && choice.refId !== undefined ? String(choice.refId) : '';
+    var fixed = appData.fixedExpenses.map(function (f) { return [f.id, f.name + ' · ' + eur(f.amount)]; });
+    byId('paymentFixed').innerHTML = optionsHtml(fixed, choice.kind === 'fixed' ? choice.refId : '');
+    byId('paymentFixed').value = choice.kind === 'fixed' ? String(choice.refId) : (fixed.length ? String(fixed[0][0]) : '');
+    selectPaymentKind(choice.kind);
+    openSimpleModal('paymentModal', 'savePaymentBtn');
+  }
+  function selectPaymentKind(kind) {
+    paymentKind = kind;
+    [['pocket', 'paymentCategoryField'], ['extra', 'paymentExtraField'], ['fixed', 'paymentFixedField']].forEach(function (pair) {
+      var on = pair[0] === kind, button = byId('paymentKind-' + pair[0]);
+      button.classList.toggle('active', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      byId(pair[1]).classList.toggle('hidden', !on);
+    });
+    byId('paymentError').textContent = '';
+    byId('paymentHint').textContent = kind === 'pocket' ? 'Scala dal disponibile della settimana in corso.'
+      : kind === 'extra' ? 'Se era già prevista, la segna come pagata con l’importo vero.'
+        : (appData.fixedExpenses.length ? 'Se l’app l’ha già addebitata, corregge solo l’importo: non la conta due volte.' : 'Non hai ancora spese fisse: aggiungile dalla scheda Mese.');
+  }
+
+  function submitPayment(event) {
+    event.preventDefault();
+    var p = findPayment();
+    if (!p) { closeSimpleModal('paymentModal'); return; }
+    var name = byId('paymentName').value.trim(), amount = round2(parseNum(byId('paymentAmount').value));
+    var refId = paymentKind === 'fixed' ? byId('paymentFixed').value : byId('paymentExtra').value;
+    var error = !name ? 'Scrivi un nome.' : !(isFinite(amount) && amount > 0) ? 'Scrivi un importo maggiore di zero.' :
+      paymentKind === 'fixed' && !appData.fixedExpenses.some(function (f) { return String(f.id) === refId; }) ? 'Scegli una spesa fissa.' : '';
+    byId('paymentError').textContent = error;
+    if (error) return;
+    var d = fromIso(p.date), t = Math.min(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0).getTime(), Date.now());
+    var category = byId('paymentCategory').value;
+    if (paymentKind === 'pocket') {
+      var id = uid();
+      appData.currentWeek.expenses.unshift({ id: id, title: name, amount: amount, category: category, date: d.toLocaleDateString('it-IT') });
+      pushBank(-amount, 'Pocket: ' + name, { src: 'pocket', refId: id, t: t });
+    } else if (paymentKind === 'extra') {
+      registerExtraPayment(refId, name, amount, p.date, t);
+    } else {
+      registerFixedPayment(refId, amount, t);
+    }
+    /* la regola vale per il nome letto dalla notifica, anche se qui è stato corretto */
+    rememberPayment(p.name, { kind: paymentKind, category: paymentKind === 'pocket' ? category : null, refId: refId });
+    finishPayment(p);
+  }
+  function registerExtraPayment(id, name, amount, date, t) {
+    var x = id ? appData.extraExpenses.filter(function (item) { return String(item.id) === id && !item.posted; })[0] : null;
+    if (!x) { x = { id: uid(), name: name }; appData.extraExpenses.push(x); }
+    x.amount = amount;
+    x.date = date;
+    x.posted = true;
+    x.postedAt = t;
+    pushBank(-amount, 'Spesa extra: ' + x.name, { src: 'extra', refId: x.id, t: t });
+  }
+  function registerFixedPayment(id, amount, t) {
+    var f = appData.fixedExpenses.filter(function (item) { return String(item.id) === id; })[0], key = monthKeyFromTimestamp(t);
+    /* addebito automatico dello stesso mese, non ancora abbinato a un pagamento vero */
+    var entry = appData.bankHistory.filter(function (e) {
+      return e.src === 'fixed' && !e.paid && String(e.refId) === String(f.id) && monthKeyFromTimestamp(e.t) === key;
+    })[0];
+    if (entry) {
+      var previousBalance = appData.bankBalance, reset = appData.bankChartReset;
+      entry.delta = -amount;
+      recomputeBankOn(appData);
+      if (reset) {
+        var point = reset.movements.filter(function (m) { return m.id === entry.id; })[0];
+        if (point) point.delta = -amount; else reset.balance = round2(reset.balance + appData.bankBalance - previousBalance);
+        recomputeBankChartReset(reset);
+      }
+    } else {
+      pushBank(-amount, 'Spesa fissa: ' + f.name, { src: 'fixed', refId: f.id, t: t });
+      entry = appData.bankHistory.filter(function (e) { return e.src === 'fixed' && !e.paid && String(e.refId) === String(f.id) && e.t === t; })[0];
+      if (f.posted.indexOf(key) < 0) f.posted.push(key);
+    }
+    if (entry) entry.paid = true;
+  }
+  function ignorePayment() {
+    var p = findPayment();
+    if (p) finishPayment(p); else closeSimpleModal('paymentModal');
+  }
+  function finishPayment(p) {
+    appData.pendingPayments = appData.pendingPayments.filter(function (item) { return item !== p; });
+    closeSimpleModal('paymentModal');
+    saveData();
+  }
+
+  function paymentLink() { return window.location.origin + window.location.pathname + '#pagamento='; }
+  function copyPaymentLink() {
+    var status = byId('paymentLinkStatus');
+    function failed() { status.textContent = 'Copia non riuscita: tieni premuto sul link per copiarlo.'; }
+    if (!navigator.clipboard) { failed(); return; }
+    navigator.clipboard.writeText(paymentLink()).then(function () { status.textContent = 'Link copiato.'; }, failed);
+  }
+  function renderPaymentSettings() {
+    byId('paymentLink').textContent = paymentLink();
+    var last = null;
+    try { last = JSON.parse(localStorage.getItem(UNREAD_PAYMENT_KEY)); } catch (e) {}
+    byId('unreadPayment').classList.toggle('hidden', !last);
+    if (!last) return;
+    byId('unreadPaymentMessage').textContent = last.message;
+    byId('unreadPaymentText').textContent = last.text;
   }
 
   function renderThirteenthSettings() {
@@ -2204,7 +2440,7 @@
     return appData.bankHistory.length > 1 || appData.historicalWeeks.length > 0 ||
       appData.fixedExpenses.length > 0 || appData.extraExpenses.length > 0 ||
       appData.currentWeek.expenses.length > 0 || appData.goals.length > 0 ||
-      appData.scheduledMovements.length > 0 ||
+      appData.scheduledMovements.length > 0 || appData.pendingPayments.length > 0 ||
       (parseFloat(appData.monthlyIncome) || 0) > 0;
   }
 
@@ -2311,6 +2547,21 @@
             (m.id === undefined || typeof m.id === 'string' || typeof m.id === 'number');
         }))) {
       throw new Error('I movimenti programmati non sono validi.');
+    }
+
+    if (data.pendingPayments !== undefined && data.pendingPayments !== null &&
+        (!Array.isArray(data.pendingPayments) || !data.pendingPayments.every(function (p) {
+          return isRecord(p) && typeof p.name === 'string' && typeof p.amount === 'number' && isFinite(p.amount) && p.amount > 0 &&
+            typeof p.date === 'string' && p.date !== '' && validIsoDate(p.date) &&
+            (p.id === undefined || typeof p.id === 'string' || typeof p.id === 'number');
+        }))) {
+      throw new Error('I pagamenti da classificare non sono validi.');
+    }
+    if (data.merchantRules !== undefined && data.merchantRules !== null &&
+        (!Array.isArray(data.merchantRules) || !data.merchantRules.every(function (rule) {
+          return isRecord(rule) && typeof rule.key === 'string' && ['pocket', 'extra', 'fixed'].indexOf(rule.kind) >= 0;
+        }))) {
+      throw new Error('Le scelte ricordate per i negozi non sono valide.');
     }
 
     (data.historicalWeeks || []).forEach(function (week) {
@@ -2578,6 +2829,7 @@
     appData.fixedExpenses.forEach(function (x) { rows.push(['Spesa fissa mensile', x.day ? 'giorno ' + x.day : '', x.name, '', csvNum(-x.amount), '']); });
     appData.extraExpenses.forEach(function (x) { rows.push(['Spesa extra mensile', x.date || '', x.name, '', csvNum(-x.amount), '']); });
     appData.scheduledMovements.forEach(function (m) { rows.push(['Movimento programmato', m.date, m.name, '', csvNum(m.amount), '']); });
+    appData.pendingPayments.forEach(function (p) { rows.push(['Pagamento da classificare', p.date, p.name, '', csvNum(-p.amount), '']); });
     rows.push(['Impostazione', '', 'Ultimo stipendio inserito', '', csvNum(appData.monthlyIncome), '']);
     rows.push(['Impostazione', '', 'Pocket money settimanale', '', csvNum(appData.weeklyTarget), '']);
     rows.push(['Impostazione', '', 'Risparmi accumulati', '', csvNum(appData.accumulatedSavingsFromLeftovers), '']);
@@ -2724,6 +2976,7 @@
   }
 
   function renderAll() {
+    renderPendingPayments();
     renderPocketTab();
     renderMonthTab();
     renderSpendingTrends();
@@ -2802,8 +3055,19 @@
     byId('thirteenthEnabled').addEventListener('change', saveThirteenthSettings);
     byId('thirteenthAmount').addEventListener('change', saveThirteenthSettings);
     byId('cancelSalaryBtn').addEventListener('click', function () { closeSimpleModal('salaryModal'); });
-    ['plannedModal', 'salaryModal'].forEach(function (id) {
+    SIMPLE_MODALS.forEach(function (id) {
       byId(id).addEventListener('click', function (event) { if (event.target === this) closeSimpleModal(id); });
+    });
+    byId('paymentForm').addEventListener('submit', submitPayment);
+    byId('ignorePaymentBtn').addEventListener('click', ignorePayment);
+    byId('cancelPaymentBtn').addEventListener('click', function () { closeSimpleModal('paymentModal'); });
+    byId('copyPaymentLinkBtn').addEventListener('click', copyPaymentLink);
+    byId('pastePaymentBtn').addEventListener('click', function () {
+      if (receivePayment(byId('pastePaymentText').value)) byId('pastePaymentText').value = '';
+    });
+    window.addEventListener('hashchange', receivePaymentFromLink);
+    window.addEventListener('storage', function (event) {
+      if (event.key === STORAGE_KEY && reloadIfChangedElsewhere()) renderAll();
     });
     byId('settingsBtn').addEventListener('click', function () { switchTab(getActiveTabId() === 'settings' ? TABS[0] : 'settings'); });
     byId('closeSettingsBtn').addEventListener('click', function () { switchTab(TABS[0]); });
@@ -2871,6 +3135,10 @@
         postFixedNow(btn.getAttribute('data-post-fixed'));
       } else if (btn.hasAttribute('data-post-extra')) {
         postExtraNow(btn.getAttribute('data-post-extra'));
+      } else if (btn.hasAttribute('data-open-payment')) {
+        openPaymentModal(btn.getAttribute('data-open-payment'));
+      } else if (btn.hasAttribute('data-payment-kind')) {
+        selectPaymentKind(btn.getAttribute('data-payment-kind'));
       } else if (btn.hasAttribute('data-enter-salary')) {
         openSalaryModal(btn.getAttribute('data-enter-salary'));
       } else if (btn.hasAttribute('data-add-planned')) {
@@ -2893,9 +3161,10 @@
     if (typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
+          var reloaded = reloadIfChangedElsewhere();
           var changed = rolloverPocketWeek();
           if (processRecurring()) changed = true;
-          if (changed) saveData();
+          if (changed) saveData(); else if (reloaded) renderAll();
         }
       });
     }
@@ -2910,6 +3179,8 @@
     var start = TABS[0];
     try { start = sessionStorage.getItem('activeTab') || TABS[0]; } catch (e) {}
     switchTab(start);
+    renderPaymentSettings();
+    receivePaymentFromLink();
   }
 
   function initServiceWorker() {

@@ -45,3 +45,9 @@ Un’entrata o un’uscita con data futura viene salvata nel campo facoltativo `
 Lo stipendio si inserisce a mano con “Inserisci stipendio”. L’ultimo importo (`monthlyIncome`) fa da stima per i mesi in cui non è ancora arrivato. Un secondo importo nello stesso mese, come un bonus, si somma al mese ma non cambia la stima. La tredicesima è una voce a parte, attivabile nelle Impostazioni (`thirteenthEnabled`, `thirteenthAmount`, `thirteenthPosted`): è attesa a dicembre e non fa da stima per gli altri mesi. Il campo `salaryDay` dei vecchi backup viene accettato e ignorato.
 
 I traguardi non fanno più parte dell’interfaccia; `achievementState` resta nei dati per compatibilità con i backup.
+
+## Pagamenti dalle notifiche
+
+Una webapp non può leggere le notifiche delle altre app. Un'app di automazione sul telefono può però aprire `https://…/Budgetapp/#pagamento=TESTO`, dove `TESTO` è il testo della notifica. La parte dopo `#` non viene inviata al server.
+
+`payment-parser.js` ne ricava nome, importo e data; il testo originale non viene salvato nei dati né nei backup. Il pagamento finisce in `pendingPayments` e non modifica i conti finché non viene classificato. `merchantRules` ricorda l'ultima scelta per ogni negozio e la propone la volta dopo.

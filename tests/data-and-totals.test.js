@@ -8,6 +8,7 @@ var vm = require('node:vm');
 
 var root = path.join(__dirname, '..');
 var appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+var parserSource = fs.readFileSync(path.join(root, 'payment-parser.js'), 'utf8');
 var driveSource = fs.readFileSync(path.join(root, 'drive-sync.js'), 'utf8');
 var KEY = 'userbudgetpwadata';
 
@@ -71,17 +72,23 @@ function boot(options) {
     confirm: function (message) { confirms.push(message); return options.confirm !== false; },
     alert: function (message) { alerts.push(message); },
     prompt: function () { return prompts.length ? prompts.shift() : null; },
-    scrollTo: function () {},
+    scrollTo: function () {}, windowListeners: {},
+    addEventListener: function (type, fn) { this.windowListeners[type] = fn; },
+    location: { hash: options.hash || '', origin: 'https://budget.test', pathname: '/', search: '' },
+    history: { replaceState: function (state, title, url) { context.location.hash = ''; } },
     SwipeNavigation: { create: function () { return { attach: function () {} }; } }
   };
   context.window = context;
   vm.createContext(context);
+  vm.runInContext(parserSource, context, { filename: 'payment-parser.js' });
   vm.runInContext(appSource, context, { filename: 'app.js' });
   document.listeners.DOMContentLoaded.forEach(function (fn) { fn(); });
   return {
     context: context, app: context.BudgetApp, confirms: confirms, alerts: alerts, downloads: downloads,
     el: document.getElementById,
     raw: function () { return storage.get(KEY); },
+    setRaw: function (value) { storage.set(KEY, JSON.stringify(value)); },
+    open: function (text) { context.location.hash = '#pagamento=' + encodeURIComponent(text); context.windowListeners.hashchange(); },
     data: function () { return JSON.parse(JSON.stringify(context.BudgetApp.getData())); },
     setNow: function (value) { now = new Date(value).getTime(); },
     submit: function (id) { elements[id].dispatch('submit', { preventDefault: function () {} }); },
@@ -432,4 +439,107 @@ test('thirteenth settings survive a backup and invalid values are rejected', fun
   assert.equal(page.data().thirteenthAmount, 1500);
   assert.deepEqual(page.data().thirteenthPosted, ['2025']);
   assert.throws(function () { page.app.replaceData(budget({ thirteenthAmount: 'tanto' })); }, /tredicesima/);
+});
+
+var ESSELUNGA = 'Pagamento di 32,50 € presso ESSELUNGA MILANO con carta *1234';
+
+test('a payment link waits for a choice and does not touch the totals', function () {
+  var page = boot({ data: budget(), hash: '#pagamento=' + encodeURIComponent(ESSELUNGA) });
+  assert.equal(page.data().pendingPayments.length, 1);
+  assert.equal(page.data().bankBalance, 5000);
+  assert.equal(page.context.location.hash, '');
+  assert.doesNotMatch(page.raw(), /1234/);
+  assert.equal(page.el('paymentCategory').value, 'Spesa');
+
+  page.open(ESSELUNGA);
+  assert.equal(page.data().pendingPayments.length, 1, 'la stessa notifica ripetuta subito non si duplica');
+
+  page.submit('paymentForm');
+  assert.equal(page.data().pendingPayments.length, 0);
+  assert.equal(page.data().bankBalance, 4967.5);
+  assert.equal(page.data().currentWeek.expenses[0].category, 'Spesa');
+});
+
+test('the choice for a shop is proposed again, never applied alone', function () {
+  var page = boot({ data: budget() });
+  page.open('Pagamento di 10,00 € presso LIBRERIA CENTRALE');
+  page.click('data-payment-kind', 'pocket');
+  page.el('paymentCategory').value = 'Svago';
+  page.submit('paymentForm');
+  page.open('Pagamento di 15,00 € presso LIBRERIA CENTRALE');
+  assert.equal(page.el('paymentCategory').value, 'Svago');
+  assert.equal(page.data().bankBalance, 4990);
+  page.el('ignorePaymentBtn').dispatch('click');
+  assert.equal(page.data().bankBalance, 4990);
+  assert.equal(page.data().pendingPayments.length, 0);
+});
+
+test('a fixed expense already charged is corrected, not counted twice', function () {
+  var page = boot({ data: budget({ fixedExpenses: [{ id: 7, name: 'Iliad telefono', amount: 10, day: 5, since: '2026-12', posted: [] }] }) });
+  assert.equal(page.data().bankBalance, 4990);
+  page.open('Pagamento di 11,99 € presso ILIAD ITALIA');
+  assert.equal(page.el('paymentFixed').value, '7');
+  page.submit('paymentForm');
+  assert.equal(page.data().bankBalance, 4988.01);
+  assert.equal(page.data().bankHistory.length, 2);
+  assert.equal(page.el('summaryFixed').textContent, '-11,99 €');
+
+  page.open('Pagamento di 5,00 € presso ILIAD ITALIA');
+  page.submit('paymentForm');
+  assert.equal(page.data().bankBalance, 4983.01, 'un secondo pagamento vero si somma');
+});
+
+test('a fixed expense paid before its day is not charged again', function () {
+  var page = boot({ data: budget({ fixedExpenses: [{ id: 7, name: 'Palestra', amount: 40, day: 28, since: '2026-12', posted: [] }] }) });
+  page.open('Pagamento di 40,00 € presso PALESTRA FIT');
+  page.submit('paymentForm');
+  page.setNow('2026-12-29T10:00:00');
+  page.resume();
+  assert.equal(page.data().bankBalance, 4960);
+  page.setNow('2027-01-29T10:00:00');
+  page.resume();
+  assert.equal(page.data().bankBalance, 4920);
+});
+
+test('an extra payment completes the planned one or creates a new one', function () {
+  var page = boot({ data: budget({ extraExpenses: [{ id: 3, name: 'Dentista', amount: 100, date: '2027-01-20', posted: false }] }) });
+  page.open('Pagamento di 120,00 € presso STUDIO DENTISTA BIANCHI');
+  assert.equal(page.el('paymentExtra').value, '3');
+  page.submit('paymentForm');
+  assert.equal(page.data().extraExpenses.length, 1);
+  assert.equal(page.el('summaryExtra').textContent, '-120,00 €');
+  page.setNow('2027-01-21T10:00:00');
+  page.resume();
+  assert.equal(page.data().bankBalance, 4880);
+
+  page.open('Pagamento di 50,00 € presso NEGOZIO REGALI');
+  page.click('data-payment-kind', 'extra');
+  page.submit('paymentForm');
+  assert.equal(page.data().extraExpenses.length, 2);
+  assert.equal(page.data().bankBalance, 4830);
+});
+
+test('an unreadable notification is shown masked and changes nothing', function () {
+  var page = boot({ data: budget() });
+  var before = page.raw();
+  page.open('Nuovo documento per la carta 1234567812345678');
+  assert.equal(page.raw(), before);
+  assert.equal(page.el('unreadPaymentText').textContent, 'Nuovo documento per la carta ****');
+});
+
+test('a second window does not overwrite a payment that has just arrived', function () {
+  var page = boot({ data: budget() });
+  var other = page.data();
+  other.pendingPayments = [{ id: 'p', name: 'Bar', amount: 3, date: '2026-12-16', at: 1 }];
+  page.setRaw(other);
+  page.resume();
+  page.open(ESSELUNGA);
+  assert.equal(page.data().pendingPayments.length, 2);
+});
+
+test('pending payments survive a backup and markup in shop names is escaped', function () {
+  var page = boot({ data: budget() });
+  page.app.replaceData(budget({ pendingPayments: [{ id: '"><img>', name: '<img src=x>', amount: 3, date: '2026-12-16', at: 1 }] }));
+  assert.doesNotMatch(page.el('pendingPaymentsList').innerHTML, /<img/);
+  assert.throws(function () { page.app.replaceData(budget({ pendingPayments: [{ name: 'x', amount: -1, date: '2026-12-16' }] })); }, /da classificare/);
 });
