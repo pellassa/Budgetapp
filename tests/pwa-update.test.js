@@ -198,6 +198,7 @@ test('versioned install precaches all app shell files with HTTP cache bypass', a
   assert.ok(worker.entries.has('https://budget.test/'));
   assert.ok(urls.includes('https://budget.test/index.html'));
   assert.ok(urls.includes('https://budget.test/app.js'));
+  assert.ok(urls.includes('https://budget.test/payment-parser.js'));
   assert.ok(urls.includes('https://budget.test/pwa-update.js'));
   assert.ok(urls.includes('https://budget.test/app.css'));
   assert.ok(urls.includes('https://budget.test/desktop-layout.css'));
@@ -206,8 +207,8 @@ test('versioned install precaches all app shell files with HTTP cache bypass', a
   assert.ok(urls.includes('https://budget.test/manifest.webmanifest'));
   assert.ok(urls.includes('https://budget.test/icons/icon-192.png'));
   assert.ok(urls.includes('https://budget.test/icons/icon-512.png'));
-  assert.match(workerSource, /mylittlebudget-shell-v7/);
-  assert.match(htmlSource, /name="app-shell-version" content="7"/);
+  assert.match(workerSource, /mylittlebudget-shell-v8/);
+  assert.match(htmlSource, /name="app-shell-version" content="8"/);
   assert.ok(urls.includes('https://budget.test/vendor/tailwind.css'));
   assert.ok(urls.includes('https://budget.test/vendor/fontawesome/css/all.min.css'));
   assert.doesNotMatch(htmlSource, /cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com/);

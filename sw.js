@@ -1,11 +1,12 @@
 'use strict';
 
-var CACHE_VERSION = 'mylittlebudget-shell-v7';
+var CACHE_VERSION = 'mylittlebudget-shell-v8';
 var CACHE_PREFIX = 'mylittlebudget-shell-';
 var SHELL_ASSETS = [
   './',
   './index.html',
   './app.js',
+  './payment-parser.js',
   './pwa-update.js',
   './app.css',
   './desktop-layout.css',
