@@ -12,6 +12,25 @@
   var MERCHANT_WEAK = /(?:\bda\b|\ba\b|\bsu\b|@)\s+([A-Z0-9][^\n]+)/;
   var MERCHANT_END = /\s+(?:(?:con|tramite|mediante)\s|(?:la |della |sulla )?(?:tua )?carta\b|in data\b|il (?:giorno )?\d|del \d|alle (?:ore )?\d|ore \d|di (?:€|euro?\b|\d)|per (?:€|euro?\b|\d|un)|è (?:stat|avvenut)|e' stat|importo\b|€|eur\b|\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d|\b))|[;|\n]|\.(?:\s|$)|,\s|\s[-–—]\s|\s*\*{2,}/i;
 
+  /* Formati reali. Intesa: "Hai pagato 35,00 € con la carta *1234 il 20.12 alle ore 16:34 da NEGOZIO, CITTÀ."
+     Google Wallet: "NEGOZIO 35,00 € con NOME CARTA ••1234" (il negozio è il titolo). */
+  var INTESA = new RegExp('hai pagato (' + NUMBER + ')\\s*(?:€|eur) con la carta \\S+ il (\\d{1,2})[./](\\d{1,2})(?:[./]\\d{2,4})? alle ore \\d{1,2}[:.]\\d{2} da (.+)', 'i');
+  var GOOGLE = new RegExp('^(.+?)\\s+(' + NUMBER + ')\\s*(?:€|eur) con .+?[•·*]+\\s*\\d{4}\\b', 'i');
+
+  function cleanName(name) {
+    return name.replace(/\s+/g, ' ').replace(/^[\s:"'«]+|[\s:"'».,-]+$/g, '').slice(0, 60);
+  }
+
+  function parseKnown(text, now) {
+    var match = INTESA.exec(text);
+    if (match) {
+      return { status: 'ok', amount: parseAmount(match[1]), name: cleanName(match[4].split(/,\s/)[0]) || 'Pagamento', date: findDate(' ' + match[2] + '/' + match[3] + ' ', now) };
+    }
+    match = GOOGLE.exec(text);
+    if (match) return { status: 'ok', amount: parseAmount(match[2]), name: cleanName(match[1]) || 'Pagamento', date: findDate('', now) };
+    return null;
+  }
+
   function parseAmount(value) {
     var text = value.replace(/\s/g, '');
     var comma = text.lastIndexOf(','), dot = text.lastIndexOf('.');
@@ -60,6 +79,8 @@
     var text = String(raw || '').slice(0, 1000).replace(/\u00a0/g, ' ').trim();
     if (!text) return { status: 'empty' };
     if (REFUSED.test(text)) return { status: 'refused' };
+    var known = parseKnown(text, now || new Date());
+    if (known && known.amount > 0) return known;
     if (REQUEST.test(text)) return { status: 'request' };
     if (INCOMING.test(text)) return { status: 'incoming' };
     var amount = findAmount(text);

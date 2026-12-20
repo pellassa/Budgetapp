@@ -543,3 +543,12 @@ test('pending payments survive a backup and markup in shop names is escaped', fu
   assert.doesNotMatch(page.el('pendingPaymentsList').innerHTML, /<img/);
   assert.throws(function () { page.app.replaceData(budget({ pendingPayments: [{ name: 'x', amount: -1, date: '2026-12-16' }] })); }, /da classificare/);
 });
+
+test('the same payment notified by the bank and by Google Wallet is added once', function () {
+  var page = boot({ data: budget() });
+  page.open('LA PIZZ Hai pagato 35,00 € con la carta *1234 il 16.12 alle ore 09:59 da LA PIZZ, ROMA.');
+  page.open('LA PIZZERIA ROMA 35,00 € con XME Card Plus ••1234');
+  assert.equal(page.data().pendingPayments.length, 1);
+  page.open('ALTRO NEGOZIO 35,00 € con XME Card Plus ••1234');
+  assert.equal(page.data().pendingPayments.length, 2);
+});
