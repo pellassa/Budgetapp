@@ -43,3 +43,17 @@ test('reads encoded and plain links, and masks long numbers', function () {
   assert.equal(parser.fromHash('#altro'), null);
   assert.equal(parser.mask('carta 1234567890123456'), 'carta ****');
 });
+
+test('reads the real Intesa Sanpaolo and Google Wallet formats', function () {
+  [
+    ['LA PIZZ 💸 Hai pagato 35,00 € con la carta *1234 il 18.12 alle ore 16:34 da LA PIZZ, REGGIO EMILIA.', 35, 'LA PIZZ', '2026-12-18'],
+    ['💸 Hai pagato 1.250,90 € con la carta *1234 il 19.12 alle ore 9:05 da CARTA E PENNA, ROMA.', 1250.9, 'CARTA E PENNA', '2026-12-19'],
+    ['BAR CODICE Hai pagato 2,40 € con la carta *1234 il 19.12 alle ore 09:05 da BAR CODICE.', 2.4, 'BAR CODICE', '2026-12-19'],
+    ['LA PIZZERIA ROMA 35,00 € con XME Card Plus ••1234', 35, 'LA PIZZERIA ROMA', '2026-12-19'],
+    ['Bar 3 Stelle 4,50 € con XME Card Plus ••1234', 4.5, 'Bar 3 Stelle', '2026-12-19']
+  ].forEach(function (example) {
+    assert.deepEqual(parser.parse(example[0], now), { status: 'ok', amount: example[1], name: example[2], date: example[3] }, example[0]);
+  });
+  var january = parser.parse('Hai pagato 5,00 € con la carta *1234 il 31.12 alle ore 23:50 da BAR, ROMA.', new Date('2027-01-01T08:00:00'));
+  assert.equal(january.date, '2026-12-31');
+});

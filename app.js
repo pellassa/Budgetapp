@@ -1611,6 +1611,13 @@
     var first = paymentKey(a).split(' '), second = paymentKey(b).split(' ');
     return first.some(function (word) { return word.length >= 4 && second.indexOf(word) >= 0; });
   }
+  /* Banca e Google Wallet tagliano il nome in punti diversi: "LA PIZZ" e "LA PIZZERIA ROMA" sono lo stesso negozio. */
+  function sameShop(a, b) {
+    var first = paymentKey(a), second = paymentKey(b);
+    if (first === second) return true;
+    var shorter = first.length < second.length ? first : second, longer = shorter === first ? second : first;
+    return shorter.length >= 4 && longer.indexOf(shorter) === 0;
+  }
   function guessCategory(name) {
     var key = ' ' + paymentKey(name) + ' ';
     if (/ (esselunga|coop|conad|lidl|eurospin|carrefour|pam|penny|aldi|despar|crai|iper\w*|super\w*|md|tigros|bennet|famila) /.test(key)) return 'Spesa';
@@ -1654,7 +1661,7 @@
     var result = window.PaymentParser.parse(text), message = '';
     if (result.status === 'ok') {
       var duplicate = appData.pendingPayments.some(function (p) {
-        return p.amount === result.amount && p.name === result.name && p.date === result.date && Date.now() - p.at < 120000;
+        return p.amount === result.amount && p.date === result.date && Date.now() - p.at < 120000 && sameShop(p.name, result.name);
       });
       if (!duplicate && appData.pendingPayments.length >= MAX_PENDING_PAYMENTS) {
         alert('Ci sono troppi pagamenti da classificare: sistemane qualcuno prima di aggiungerne altri.');
